@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tristan Quétin</title>
+  <meta name="description" content="Tristan Quétin, PhD student in computer vision at IMAGINE (École nationale des ponts et chaussées, IP Paris).">
+  <meta name="author" content="Tristan Quétin">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2310475f'/%3E%3Ctext x='32' y='41' font-family='sans-serif' font-size='26' font-weight='600' text-anchor='middle' fill='white'%3ETQ%3C/text%3E%3C/svg%3E">
+  <script>
+    // Applies a saved light/dark choice before the page is drawn (no flash).
+    // Without a saved choice the page follows the system setting.
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <!-- Animated illustrations (our own file, no library). To change one, change
+       the data-scene name on its element; the names are listed in the file. -->
+  <script src="img/photos.js" defer></script>
+  <script src="illustrations.js" defer></script>
+</head>
+<body id="top">
+
+<nav class="topbar" aria-label="Sections">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top">Tristan Quétin</a>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#news">News</a></li>
+      <li><a href="#research">Research</a></li>
+      <!-- <li><a href="#publications">Publications</a></li> -->
+      <li><a href="#background">Background</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <!-- Shown by the script at the bottom of the page; hidden without JavaScript. -->
+    <button class="theme-toggle" id="theme-toggle" type="button" hidden aria-label="Switch between light and dark">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-art" data-scene="hero-latent" aria-hidden="true">
+    <img class="hero-globe" src="img/globe.svg" alt="" width="480" height="480">
+  </div>
+  <div class="wrap hero-inner">
+    <img class="avatar" src="img/tristan_quetin.jpg" alt="Portrait of Tristan Quétin" width="136" height="136">
+
+    <div class="identity">
+      <h1>Tristan Quétin</h1>
+      <p class="tagline">PhD student in Computer Vision, working on Emergent Geographical Reasoning</p>
+
+      <ul class="buttons">
+        <!-- Without JavaScript this link jumps to the Contact section; the script
+             at the bottom of the page turns it into a mailto: link. -->
+        <li><a class="js-mail" href="#contact">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+          Email</a></li>
+        <li><a href="files/cv_tristan_quetin.pdf">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+          CV</a></li>
+        <li><a href="https://github.com/triquetin" rel="me">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/tristan-quetin" rel="me">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6M8 7.5v.01M12 17v-6M12 14a2 2 0 0 1 4 0v3"/></svg>
+          LinkedIn</a></li>
+        <!-- Google Scholar: add once a first paper is indexed.
+        <li><a href="https://scholar.google.com/citations?user=XXXXXXXX" rel="me">Google Scholar</a></li> -->
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- About and News sit side by side on wide screens -->
+  <div class="split">
+
+  <section id="about">
+    <h2>About</h2>
+    <div class="prose">
+      <p>
+        I am a first-year PhD student in the
+        <a href="https://imagine-lab.enpc.fr/">IMAGINE</a> team
+        (<a href="https://ligm.univ-eiffel.fr/">LIGM</a>,
+        <a href="https://ecoledesponts.fr/">École nationale des ponts et chaussées</a>,
+        <a href="https://www.ip-paris.fr/">Institut Polytechnique de Paris</a>),
+        supervised by <a href="https://loiclandrieu.com/">Loic Landrieu</a> and
+        <a href="https://nicolas-dufour.github.io/">Nicolas Dufour</a>.
+      </p>
+      <p>
+        My work focuses on <em>emergent geographical reasoning in foundation models</em>,
+        and is motivated by an observation: pure vision and
+        vision-language models that were never trained specifically to locate photos turn out
+        to be surprisingly good at it. I study what these models know about
+        geography, how that knowledge is organized in their internal
+        representations, and how to measure it and put it to use.
+      </p>
+      <p>
+        I come from pure mathematics. I studied algebraic
+        topology, passed the agrégation, and taught
+        mathematics in high school before retraining with a
+        master in mathematics and artificial intelligence.
+      </p>
+    </div>
+  </section>
+
+  <section id="news">
+    <h2>News</h2>
+    <ul class="news">
+      <li>
+        <span class="date">Oct 2026</span>
+        <span class="what">I started my PhD at IMAGINE (ENPC), supervised by Loic Landrieu and Nicolas Dufour.</span>
+      </li>
+      <li>
+        <span class="date">Sep 2026</span>
+        <span class="what">I completed my master's in Mathematics and Artificial Intelligence at Université Paris-Saclay.</span>
+      </li>
+      <!-- Suggested item, to confirm with Tristan before showing it:
+      <li>
+        <span class="date">Jul 2026</span>
+        <span class="what">I took part in the IMAGINE lab hackathon: how much energy does it take to train a competent vision model?</span>
+      </li> -->
+      <li>
+        <span class="date">May 2026</span>
+        <span class="what">I joined IMAGINE (ENPC) for my master's research internship.</span>
+      </li>
+    </ul>
+  </section>
+
+  </div>
+
+  <section id="research">
+    <h2>Research interests</h2>
+    <p class="prose">
+      I like questions about how simple generic objectives shape large pretrained models' representations
+      (what such models have learned in an emergent manner), and the tools that allow to explore these representations.
+    </p>
+
+    <div class="cards">
+      <article class="card">
+        <div class="card-art" data-scene="geo-dist" aria-hidden="true">
+          <img src="img/globe.svg" alt="" width="130" height="104">
+        </div>
+        <h3>Visual geolocation</h3>
+        <p>
+          Guessing where a photo was taken requires recognizing many small clues
+          (vegetation, road signs, architecture) and some knowledge about the world to combine them.
+          The task is hard, but easy to score, and most models were never trained for it,
+          which makes it a good test of what their pretraining objectives picked up on their own.
+        </p>
+      </article>
+
+      <!--<article class="card">
+        <div class="card-art" aria-hidden="true">
+          <svg viewBox="0 0 120 100" width="125" height="104" fill="none" stroke-linejoin="round">
+            <g stroke="#fff" stroke-opacity=".6" stroke-width="1.2" fill="#0f3d52">
+              <path d="M60 52 104 70 60 88 16 70z"/>
+              <path d="M60 32 104 50 60 68 16 50z"/>
+              <path d="M60 12 104 30 60 48 16 30z"/>
+            </g>
+            <g fill="#fff" fill-opacity=".7">
+              <circle cx="46" cy="30" r="1.8"/><circle cx="60" cy="24" r="1.8"/><circle cx="74" cy="30" r="1.8"/><circle cx="60" cy="36" r="1.8"/>
+              <circle cx="32" cy="52" r="1.8"/><circle cx="88" cy="52" r="1.8"/>
+              <circle cx="32" cy="72" r="1.8"/><circle cx="46" cy="78" r="1.8"/><circle cx="74" cy="78" r="1.8"/><circle cx="88" cy="72" r="1.8"/>
+            </g>
+            <path d="M24 55 10 61" stroke="#ffc15e" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="2 3"/>
+            <circle cx="24" cy="55" r="3" fill="#ffc15e"/>
+          </svg>
+        </div>
+        <h3>Representations of vision and vision-language models</h3>
+        <p>
+          I look at how information is organized inside these models and not only
+          at what they output: what is encoded, at which depth, and whether a
+          model reasons from visual cues or recalls patterns it has memorized.
+        </p>
+      </article>-->
+
+      <!-- Hidden for now:
+      <article class="card">
+        <h3>Generative models on manifolds</h3>
+        <p>
+          A location is a point on a sphere, and a photo often fits several
+          places. I am interested in diffusion and flow matching models defined on
+          Riemannian manifolds, which return a probability distribution over the
+          Earth instead of a single guess.
+        </p>
+      </article> -->
+
+      <article class="card">
+        <div class="card-art" data-scene="topo-persist" aria-hidden="true">
+          <!-- A point cloud and the simplicial complex built on it: one loop -->
+          <svg viewBox="0 0 120 100" width="130" height="104" fill="none">
+            <path fill="#fff" fill-opacity=".18" d="M67.4 25.2L82.2 28.5L87.6 35.9Z"/>
+            <path stroke="#fff" stroke-opacity=".5" stroke-width="1.2" d="M93.1 48.9L87.9 62.8M93.1 48.9L87.6 35.9M87.9 62.8L80.1 73.7M80.1 73.7L68.5 79.3M68.5 79.3L50.9 78.4M50.9 78.4L38.1 69.1M38.1 69.1L19.8 58.5M19.8 58.5L26.3 45.9M26.3 45.9L28.6 26.4M28.6 26.4L47.8 22.7M28.6 26.4L22.0 22.0M47.8 22.7L67.4 25.2M67.4 25.2L82.2 28.5M67.4 25.2L87.6 35.9M82.2 28.5L87.6 35.9"/>
+            <g fill="#fff"><circle cx="93.1" cy="48.9" r="2.2"/><circle cx="87.9" cy="62.8" r="2.2"/><circle cx="80.1" cy="73.7" r="2.2"/><circle cx="68.5" cy="79.3" r="2.2"/><circle cx="50.9" cy="78.4" r="2.2"/><circle cx="38.1" cy="69.1" r="2.2"/><circle cx="19.8" cy="58.5" r="2.2"/><circle cx="26.3" cy="45.9" r="2.2"/><circle cx="28.6" cy="26.4" r="2.2"/><circle cx="47.8" cy="22.7" r="2.2"/><circle cx="67.4" cy="25.2" r="2.2"/><circle cx="82.2" cy="28.5" r="2.2"/><circle cx="87.6" cy="35.9" r="2.2"/><circle cx="22.0" cy="22.0" r="2.2"/></g>
+            <circle cx="101" cy="84" r="2.6" fill="#ffc15e"/>
+          </svg>
+        </div>
+        <h3>Geometry and topology of representations</h3>
+        <p>
+          I like to explore the multitude of tools built to analyze or compare the shapes of representation spaces.
+          From persistent homology or more geometrical invariants to mechanistic tools like SAEs, every method that can help
+          to visualize or measure what happens in the structure of foundation models is of great interest to me.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- PUBLICATIONS: nothing to list yet. Uncomment the section (and its link in
+       the navigation bar) and fill the template below once a paper is public
+       (on arXiv or accepted).
+  <section id="publications">
+    <h2>Publications</h2>
+    <h3 class="year">YEAR</h3>
+    <article class="pub">
+      <p class="pub-title">Paper title</p>
+      <p class="pub-authors">First Author, <strong>Tristan Quétin</strong>, Last Author</p>
+      <p class="pub-venue">Venue YEAR</p>
+      <ul class="pub-links">
+        <li><a href="https://example.org/project-page">Website</a></li>
+        <li><a href="https://arxiv.org/abs/XXXX.XXXXX">Paper</a></li>
+        <li><a href="https://github.com/triquetin/REPO">Code</a></li>
+      </ul>
+      <details>
+        <summary>Abstract</summary>
+        <p>Abstract text.</p>
+      </details>
+      <details>
+        <summary>Bibtex</summary>
+        <pre><code>@inproceedings{key,
+  title     = {Paper title},
+  author    = {Author, First and Qu{\'e}tin, Tristan and Author, Last},
+  booktitle = {Venue},
+  year      = {YEAR}
+}</code></pre>
+      </details>
+    </article>
+  </section>
+  -->
+
+  <section id="background">
+    <h2>Background</h2>
+
+    <div class="columns">
+      <div>
+        <h3>Research</h3>
+        <ul class="timeline">
+          <li class="current">
+            <p class="date">Oct 2026 – present</p>
+            <p class="entry-title">PhD student</p>
+            <p class="entry-place">IMAGINE (LIGM, ENPC)</p>
+            <p class="entry-detail">Emergent Geographical Reasoning in Vision Models. Supervisors: Loic Landrieu and Nicolas Dufour.</p>
+          </li>
+          <li>
+            <p class="date">May – Sep 2026</p>
+            <p class="entry-title">Research intern (M2)</p>
+            <p class="entry-place">IMAGINE (LIGM, ENPC)</p>
+            <p class="entry-detail">Emergent Geographical Reasoning in Vision Models. My PhD continues this project.</p>
+          </li>
+          <li>
+            <p class="date">Apr – Aug 2025</p>
+            <p class="entry-title">Research intern (M1)</p>
+            <p class="entry-place">Centre Inria de l'Université de Lorraine, Nancy</p>
+            <p class="entry-detail">Supervised by Vincent Gaudillière. Vision-language alignment for zero-shot object localization and landmark discovery in industrial environments.</p>
+          </li>
+        </ul>
+
+        <h3>Teaching</h3>
+        <ul class="timeline">
+          <li>
+            <p class="date">2022 – 2023</p>
+            <p class="entry-title">Mathematics teacher</p>
+            <p class="entry-place">Lycée Albert Schweitzer, Le Raincy</p>
+          </li>
+          <li>
+            <p class="date">Feb 2015</p>
+            <p class="entry-title">Volunteer educator</p>
+            <p class="entry-place">Dakar, Senegal</p>
+            <p class="entry-detail">Mathematics outreach and school activities.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Education</h3>
+        <ul class="timeline">
+          <li>
+            <p class="date">2024 – 2026</p>
+            <p class="entry-title">M1 and M2 in Mathematics and Artificial Intelligence</p>
+            <p class="entry-place">Université Paris-Saclay</p>
+            <p class="entry-detail">Statistical learning, topological data analysis, geometric deep learning, explainable multimodal models, optimization for computer vision.</p>
+          </li>
+          <li>
+            <p class="date">2021 – 2022</p>
+            <p class="entry-title">M2 in Fundamental Mathematics</p>
+            <p class="entry-place">Université Paris Cité</p>
+            <p class="entry-detail">Algebraic topology, homological algebra, homotopy theory. Master's thesis on operads, dendroidal sets, ∞-operads and model category structures for operads, supervised by Éric Hoffbeck.</p>
+          </li>
+          <li>
+            <p class="date">2021</p>
+            <p class="entry-title">Agrégation externe de mathématiques</p>
+            <p class="entry-detail">French national competitive examination for teaching mathematics. Ranked 74th nationally.</p>
+          </li>
+          <li>
+            <p class="date">2017 – 2019</p>
+            <p class="entry-title">L3 and M1 in Fundamental Mathematics</p>
+            <p class="entry-place">Université Paris Cité</p>
+          </li>
+          <li>
+            <p class="date">2015 – 2017</p>
+            <p class="entry-title">Classes préparatoires (MPSI, MP)</p>
+            <p class="entry-place">Lycée Chaptal, Paris</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN SOURCE: to fill once Tristan has chosen which repositories to show.
+  <section id="open-source">
+    <h2>Open source</h2>
+    <ul>
+      <li><a href="https://github.com/triquetin/REPO">triquetin / REPO</a>: one line on what it does.</li>
+    </ul>
+  </section>
+  -->
+
+  <!-- TALKS / REVIEWING: nothing yet.
+  <section id="misc">
+    <h2>Miscellaneous</h2>
+    <h3>Talks</h3>
+    <ul>
+      <li>Event @ Place (Month, Year)</li>
+    </ul>
+    <h3>Reviewer</h3>
+    <ul>
+      <li>Venue YEAR</li>
+    </ul>
+  </section>
+  -->
+
+  <section id="contact">
+    <h2>Contact</h2>
+    <!-- The address is split so that it does not appear as plain text in the
+         page source; the "@" and "." are drawn by the stylesheet, and the
+         script below builds a real mailto: link when JavaScript is on. -->
+    <div class="contact-card">
+      <div>
+      <p class="contact-mail">
+        <span class="js-mail-text" data-u="tristan.quetin" data-h="enpc" data-t="fr">tristan.quetin<span class="at"></span>enpc<span class="dot"></span>fr</span>
+      </p>
+      <p>IMAGINE, École nationale des ponts et chaussées, Champs-sur-Marne, France</p>
+      </div>
+      <p class="contact-links">
+        <a href="https://github.com/triquetin" rel="me">GitHub</a>
+        <a href="https://www.linkedin.com/in/tristan-quetin" rel="me">LinkedIn</a>
+        <a href="files/cv_tristan_quetin.pdf">CV (PDF)</a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Tristan Quétin. Last updated November 2026.</p>
+    <p>Photos in the header: <a href="https://osv5m.github.io/">OpenStreetView-5M</a>, from Mapillary contributors,
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (cropped and reduced).</p>
+  </div>
+</footer>
+
+<script>
+  // Two small helpers. No tracking, no network requests.
+  (function () {
+    // 1. Build the email links at load time.
+    var src = document.querySelector('.js-mail-text');
+    if (src) {
+      var addr = src.dataset.u + String.fromCharCode(64) + src.dataset.h + '.' + src.dataset.t;
+      var href = 'mai' + 'lto:' + addr;
+      var a = document.createElement('a');
+      a.href = href;
+      a.textContent = addr;
+      src.replaceWith(a);
+      document.querySelectorAll('.js-mail').forEach(function (el) { el.href = href; });
+    }
+
+    // 2. Light/dark switch. The choice is kept in this browser only.
+    var btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        var root = document.documentElement;
+        var current = root.dataset.theme ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var next = current === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>
