@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>When Language Gets in the Way</title>
+<link rel="stylesheet" href="style.css?v=9b0389438d">
+<link rel="stylesheet" href="cost.css?v=31c0447196">
+<link rel="stylesheet" href="page.css?v=7f335bae8e">
+</head>
+<body>
+<div id="tip" role="tooltip" hidden></div>
+<nav class="pg-nav" aria-label="Sections">
+  <a href="#top" class="pg-brand">When Language Gets in the Way</a>
+  <a href="#intro">Overview</a>
+  <a href="#sota">State of the art</a>
+  <a href="#layers">Probing</a>
+  <a href="#lora">LoRA</a>
+  <a href="#vlmtrain">VLM-training</a>
+  <a href="#bibtex">BibTeX</a>
+</nav>
+
+<header class="pg-hero" id="top">
+  <div class="pg-mosaic" id="mosaic" aria-hidden="true"></div>
+  <div class="pg-hero-in">
+    <span class="pg-badge">arXiv preprint · 2026</span>
+    <h1>When Language Gets in the Way</h1>
+    <p class="pg-sub">Probing VLMs for Visual Geolocation</p>
+    <p class="pg-authors">Tristan Quétin<sup>1</sup> · Guillaume Astruc<sup>1</sup> · Amélie Royer<sup>2</sup> · Alexei A. Efros<sup>3</sup> · Loic Landrieu<sup>1</sup> · Nicolas Dufour<sup>2</sup></p>
+    <p class="pg-aff"><sup>1</sup>LIGM, CNRS, Univ Gustave Eiffel, ENPC, IP Paris &nbsp;|&nbsp; <sup>2</sup>Kyutai &nbsp;|&nbsp; <sup>3</sup>UC Berkeley</p>
+    <nav class="pg-links" aria-label="Links">
+      <a class="todo" href="#" aria-disabled="true">Paper</a>
+      <a class="todo" href="#" aria-disabled="true">Code</a>
+      <a class="todo" href="#" aria-disabled="true">Models</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main class="pg">
+
+<section class="pg-open" id="open" aria-label="Opening: a VLM geolocates a photograph">
+  <p class="op-lead">VLMs are surprisingly good at geolocating photographs</p>
+  <p class="op-ask">But is textual reasoning really beneficial for image geolocation?</p>
+  <div class="panel op" id="op"></div>
+  <a class="op-q" id="op-q" href="#intro" aria-label="Continue to the overview"><span class="op-arrow" aria-hidden="true">↓</span></a>
+</section>
+
+<section class="pg-teaser" id="teaser" aria-label="Teaser" hidden>
+  <div class="panel tz" id="tz"></div>
+  <p class="cap"><b>Geolocation relies on visual details that text can overlook:</b> here, the white centerlines.
+  Probes on Gemma-4-E2B's answer place both desert roads in the American Southwest where highways have yellow centerlines. Probes on its image tokens tell Algeria and Chile apart.</p>
+</section>
+
+<section class="pg-intro" id="intro" data-layout="d" aria-label="Summary">
+  <p class="intro-lead">At first glance, VLMs appear particularly well-suited to geolocate images, combining powerful vision encoders, extensive world knowledge, and the ability to reason about geographic clues in natural language.
+  However, probing two open-weight VLMs' internal representations, we show that:</p>
+  <ol class="claims">
+    <li><span><a href="#layers">text tokens uniformly underperform image tokens,</a></span></li>
+    <li><span><a href="#layers">image tokens are the best near the vision encoder,</a> <a href="#lora">and adapting the LLM with LoRA realigns it with the vision encoder,</a></span></li>
+    <li><span><a href="#vlmtrain">vision encoder post-training inside a VLM does not improve its geographic decodability and can even degrade performance.</a></span></li>
+  </ol>
+  <p class="intro-end"><a href="#sota">In comparison, the same probes on lighter standalone vision encoders lead to far better results, beating both frontier and geolocation-specialized VLMs and achieving state-of-the-art performance.</a></p>
+</section>
+
+<section class="pg-vs" id="vs" aria-label="Overview of the claims: text against image tokens"></section>
+
+<section class="pg-sec" id="sota" aria-labelledby="h-sota">
+  <p class="eyebrow">State of the art</p>
+  <h2 id="h-sota">Probing standalone vision encoders is enough for state-of-the-art performance.</h2>
+  <div class="sota" id="sota-tiles"></div>
+  <figure class="ex" id="ex">
+    <figcaption class="ex-cap"><button type="button" class="play" id="ex-btn"></button>
+    <span class="cap">PE-Core-G + LoRA + our probe on street-view photos drawn at random from OSV-5K (trained on OSV-5M) and on pictures from Wikimedia Commons whose subject is tied to a region (trained on MP-16): each picture above its predicted likelihood. The number is the distance from the probe's prediction (the ring) to the true location (the cross), or to the subject's place.</span></figcaption>
+  </figure>
+  <p class="lead">Even the strongest frontier VLMs remain substantially less accurate and more expensive than PE-Core-G + LoRA + our probe: a <button type="button" class="term" data-help="gs">GeoScore</button> of <span id="ours-score" data-lane="img" data-scale="sota"></span> on OSV-5K for an estimated $0.06 per 5,000 images, against $3.6–24 for the frontier VLMs.</p>
+  <section class="tab" id="tab-cost"></section>
+</section>
+
+<section class="pg-sec" id="layers" aria-labelledby="h-layers">
+  <p class="eyebrow">1 · Probing the layers</p>
+  <div class="probe-in">
+    <div class="probe-txt">
+    <p>We freeze the VLM and train a small probabilistic geolocation probe (adapted from <a href="https://nicolas-dufour.github.io/plonk" target="_blank" rel="noopener" title="Around the World in 80 Timesteps: A Generative Approach to Global Visual Geolocation (CVPR 2025)">PLONK</a>) on token sequences coming from some of its internal representations: the score is interpreted as a measure of how much location information each representation carries.</p>
+    <p>We use notations for some specific internal representations:</p>
+    <ul class="probe-defs">
+      <li><span class="cc a def">A</span>: the image tokens at the output of the vision encoder.</li>
+      <li><span class="cc b def">B</span>: the image tokens at the last layer of the LLM.</li>
+      <li><span class="cc c def">C</span>: the text tokens at the last layer of the LLM.</li>
+    </ul>
+    </div>
+    <figure class="panel pa" id="pa"></figure>
+  </div>
+  <h2 id="h-layers">Text tokens uniformly underperform image tokens.</h2>
+  <p class="lead">Image tokens outperform generated text tokens at every probed depth, with their best performance before extensive LLM processing.
+  Probing vision-encoder tokens <span class="cc a">A</span> yields sharper and more accurate predictions than LLM image tokens <span class="cc b">B</span> or generated text tokens <span class="cc c">C</span>,
+  and zero-shot textual predictions <span class="cc d">D</span> are inaccurate and lack diversity. <button type="button" class="more" id="t1-btn" aria-expanded="false" aria-controls="t1-more">Details</button></p>
+  <div class="t1-more" id="t1-more" hidden></div>
+  <div class="panel ly" id="ly"></div>
+</section>
+
+<section class="pg-sec" id="lora" aria-labelledby="h-lora">
+  <p class="eyebrow">2 · LoRA on the LLM</p>
+  <h2 id="h-lora">Adapting the LLM begins by realigning it with the vision encoder.</h2>
+  <p class="lead">Over the first 100k LoRA steps, the LLM image tokens <span class="cc b">B</span> are realigned with those of the vision encoder <span class="cc a">A</span>: the <button type="button" class="term" data-help="cka">CKA</button> of these representations rises from 0.64 to 0.93, while the <button type="button" class="term" data-help="cka">overlap of their 20 nearest neighbors</button> increases from 0.33 to 0.59.</p>
+  <div class="panel lo" id="lo"></div>
+  <div class="lo2">
+    <figure class="panel lo-geo" id="lo-geo">
+      <figcaption class="cap">The alignment of the LLM last layer <span class="cc b">B</span> with coordinates also improves, but only reaches that of the original vision encoder <span class="cc a">A</span> (dashed).</figcaption>
+    </figure>
+    <div class="panel lo-not" id="lo-not">
+      <h3>This realignment is not just a byproduct of alignment with geography:</h3>
+    </div>
+  </div>
+</section>
+
+<section class="pg-sec" id="vlmtrain" aria-labelledby="h-vlm">
+  <p class="eyebrow">3 · Vision encoder through VLM-training</p>
+  <h2 id="h-vlm">Vision encoder post-training inside a VLM can degrade its geographic decodability.</h2>
+  <p class="lead">Probed at the same layer with the same pixel budget, SigLIP2 NaFlex loses <span id="enc-drop"></span> <button type="button" class="term" data-help="gs">GeoScore</button> points inside Qwen3-VL-8B, nearly five times the training variability threshold.</p>
+  <div class="panel enc" id="enc"></div>
+</section>
+
+<section class="pg-sec pg-bib" id="bibtex" aria-labelledby="h-bib">
+  <p class="eyebrow">Citation</p>
+  <h2 id="h-bib">BibTeX</h2>
+<pre>@article{quetin2026language,
+  title   = {When Language Gets in the Way: Probing VLMs for Visual Geolocation},
+  author  = {Qu{\'e}tin, Tristan and Astruc, Guillaume and Royer, Am{\'e}lie and
+             Efros, Alexei A. and Landrieu, Loic and Dufour, Nicolas},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+  <details class="pg-abstract">
+    <summary>Abstract</summary>
+    <p>Do the language capabilities of vision-language models (VLMs) help them locate where a photograph was taken?
+    We investigate this question by probing their internal representations with a probabilistic geolocation model.
+    We find that relying on visual tokens only substantially outperforms the VLMs' textual predictions, even when using generated text tokens with the same model.
+    Moreover, visual representations become less effective for geolocation as they pass through the language model, while adapting vision encoders for language generation provides no benefit and can even degrade performance.
+    In contrast, standalone vision encoders (DINO, CLIP, PE-Core-G) yield stronger geographic representations, suggesting a tension between language generation and geographic specificity.
+    Building on these findings, we combine a state-of-the-art vision encoder with our geolocation head, achieving state-of-the-art or competitive performance across four benchmarks.</p>
+  </details>
+</section>
+
+<footer class="pg-credits" id="credits"></footer>
+
+</main>
+<script src="land.js?v=6d82f7492a"></script>
+<script src="data.js?v=a7da78154b"></script>
+<script src="core.js?v=1d54c63275"></script>
+<script src="cost.js?v=0f50eef12e"></script>
+<script src="page.js?v=9adaec9d5c"></script>
+</body>
+</html>

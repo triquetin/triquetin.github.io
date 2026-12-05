@@ -1,0 +1,21 @@
+/* tab: cost */
+.cost-bar { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.cost-bar .switch button { flex: 0 0 auto; white-space: nowrap; }
+.cost-legend { display: flex; flex-wrap: wrap; gap: 4px; }
+.cost-legend button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+.cost-legend button:hover { background: var(--page); }
+.cost-legend button[aria-pressed="false"] { color: var(--muted); background: none; border-style: dashed; }
+.cost-legend button[aria-pressed="false"] svg { opacity: .3; }
+.cost-legend svg { width: 14px; height: 14px; display: block; overflow: visible; }
+.cost-panel { padding: 8px 10px 6px; }
+.cost-claim { margin: 2px 4px 4px; color: var(--ink2); font-size: 13px; }
+.cost-wrap { width: 100%; }
+#cost-chart { display: block; width: 100%; touch-action: pan-y; }
+#cost-chart:focus { outline: none; }
+#cost-chart:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+#cost-chart .dim > :not(.hl) { opacity: .2; }
+#tip.cost-tip { white-space: pre-line; line-height: 1.45; }
+@media (max-width: 700px) {
+  .cost-legend button { font-size: 12px; padding: 3px 8px 3px 6px; }
+}
