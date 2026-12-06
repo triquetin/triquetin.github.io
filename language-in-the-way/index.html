@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>When Language Gets in the Way</title>
-<link rel="stylesheet" href="style.css?v=9b0389438d">
+<link rel="stylesheet" href="style.css?v=9997e94812">
 <link rel="stylesheet" href="cost.css?v=31c0447196">
 <link rel="stylesheet" href="page.css?v=7f335bae8e">
 </head>
@@ -103,7 +103,7 @@
 <section class="pg-sec" id="lora" aria-labelledby="h-lora">
   <p class="eyebrow">2 · LoRA on the LLM</p>
   <h2 id="h-lora">Adapting the LLM begins by realigning it with the vision encoder.</h2>
-  <p class="lead">Over the first 100k LoRA steps, the LLM image tokens <span class="cc b">B</span> are realigned with those of the vision encoder <span class="cc a">A</span>: the <button type="button" class="term" data-help="cka">CKA</button> of these representations rises from 0.64 to 0.93, while the <button type="button" class="term" data-help="cka">overlap of their 20 nearest neighbors</button> increases from 0.33 to 0.59.</p>
+  <p class="lead">We first train the probe with the VLM frozen, then jointly optimize the probe and LoRA adapters on the LLM, while the vision encoder stays frozen. Over the first 100k LoRA steps, the LLM image tokens <span class="cc b">B</span> are realigned with those of the vision encoder <span class="cc a">A</span>: the <button type="button" class="term" data-help="cka">CKA</button> of these representations rises from 0.64 to 0.93, while the <button type="button" class="term" data-help="cka">overlap of their 20 nearest neighbors</button> increases from 0.33 to 0.59.</p>
   <div class="panel lo" id="lo"></div>
   <div class="lo2">
     <figure class="panel lo-geo" id="lo-geo">
@@ -147,9 +147,9 @@
 
 </main>
 <script src="land.js?v=6d82f7492a"></script>
-<script src="data.js?v=a7da78154b"></script>
-<script src="core.js?v=1d54c63275"></script>
-<script src="cost.js?v=0f50eef12e"></script>
+<script src="data.js?v=61cdcf2513"></script>
+<script src="core.js?v=131f41ee3d"></script>
+<script src="cost.js?v=dd57f1642c"></script>
 <script src="page.js?v=9adaec9d5c"></script>
 </body>
 </html>
