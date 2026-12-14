@@ -1,4 +1,4 @@
-// tab: GeoScore against the inference cost of 5 000 images (the paper's Fig. 1), or every configuration
+// GeoScore against the inference cost of 5,000 images: every configuration run on the full benchmark; More adds the first-500 runs
 (function () {
   'use strict';
   var C = window.COST, PV = window.PV;
@@ -9,7 +9,7 @@
   var CUES = ['no CoT', 'low', 'high'];
   var ANCHORS = ['west', 'east', 'south', 'north', 'south west', 'north west', 'south east', 'north east'];
   var P = C.points, FAM = C.families.map(function (f) { return f.id; });
-  var st = { all: PV.hash.v !== 'best', k: 0, off: {}, hot: -1, w: 0, anim: 0 };
+  var st = { all: PV.hash.v === 'all', k: 0, off: {}, hot: -1, w: 0, anim: 0 };
   st.k = st.all ? 1 : 0;
   var built = false, root = PV.$('tab-cost'), wrap, chart, L = {}, G = null, tipE = PV.$('tip'), modeBtns = [], famBtns = [];
 
@@ -63,7 +63,7 @@
   }
   function X(g, c) { return g.x0 + Math.log(c / XMIN) / Math.log(XMAX / XMIN) * (g.x1 - g.x0); }
   function Y(g, s) { return g.y0 - (s - g.ymin) / (YMAX - g.ymin) * (g.y0 - g.y1); }
-  function alpha(p) { return st.off[p.fam] ? 0 : p.paper ? 1 : st.k; }
+  function alpha(p) { return st.off[p.fam] ? 0 : p.cost != null ? 1 : st.k; }
 
   function axes(g) {
     var a = L.axes, strip = g.s1 - g.s0 > 1, v, y;
@@ -84,11 +84,11 @@
     var yc = (g.y0 + g.y1) / 2;
     svg('text', { x: 12, y: yc, 'text-anchor': 'middle', transform: 'rotate(-90 12 ' + yc + ')' }, a, 'GeoScore on OSV-5K →');  // rotated: points up
     svg('text', { x: (g.x0 + g.x1) / 2, y: g.h - 6, 'text-anchor': 'middle' }, a,
-      (g.x1 - g.x0 < 300 ? 'Cost' : 'Inference cost') + ' for 5 000 images (USD) →');
+      (g.x1 - g.x0 < 300 ? 'Cost' : 'Inference cost') + ' for 5,000 images (USD) →');
     if (!strip) return;
     var s = svg('g', { opacity: g.k }, a), cw = (g.s1 - g.s0) / 3;
     svg('line', { x1: g.s0, x2: g.s1, y1: g.y0, y2: g.y0, stroke: 'var(--axis)' }, s);
-    CUES.forEach(function (c, i) { svg('text', { x: g.s0 + (i + 0.5) * cw, y: g.y0 + 16, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:10px' }, s, c); });
+    CUES.forEach(function (c, i) { svg('text', { x: g.s0 + (i + 0.5) * cw, y: g.y0 + 16, 'text-anchor': 'middle', 'class': 'muted', style: 'font-size:12px' }, s, c); });
     svg('text', { x: g.s1, y: g.y1 - 9, 'text-anchor': 'end', 'class': 'muted' }, s, 'first 500 images, no cost');
   }
 
@@ -219,7 +219,7 @@
   // ---- the two views and the families
   function go(all) {
     st.all = all;
-    modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', all ? 'false' : 'true'); });
+    modeBtns.forEach(function (b) { b.setAttribute('aria-pressed', all ? 'true' : 'false'); });
     leave();
     cancelAnimationFrame(st.anim); clearTimeout(st.end);
     var k0 = st.k, k1 = all ? 1 : 0, t0 = null;
@@ -247,8 +247,8 @@
     built = true;
     var bar = el('div', { 'class': 'cost-bar' }, root);
     var sw = el('div', { 'class': 'switch small', role: 'group', 'aria-label': 'Points shown' }, bar);
-    var mb = el('button', { type: 'button', 'class': 'mono', title: 'The points of the paper’s Fig. 2: the best configuration of each model',
-      'aria-pressed': st.all ? 'false' : 'true' }, sw, 'Only best configurations');
+    var mb = el('button', { type: 'button', 'class': 'mono', title: 'Adds the VLMs run on the first 500 images only, without and with reasoning (no cost reported)',
+      'aria-pressed': st.all ? 'true' : 'false' }, sw, 'More configurations');
     mb.addEventListener('click', function () { go(!st.all); });
     modeBtns.push(mb);
     var lg = el('div', { 'class': 'cost-legend', role: 'group', 'aria-label': 'Model families' }, bar);
@@ -263,7 +263,7 @@
     el('p', { 'class': 'cost-claim' }, panel, C.claim);
     wrap = el('div', { 'class': 'cost-wrap' }, panel);
     chart = svg('svg', { id: 'cost-chart', tabindex: '0', role: 'img',
-      'aria-label': 'GeoScore on OSV-5K against the inference cost of 5 000 images; arrow keys step through the points' }, wrap);
+      'aria-label': 'GeoScore on OSV-5K against the inference cost of 5,000 images; arrow keys step through the points' }, wrap);
     ['axes', 'links', 'pts', 'lab', 'hl'].forEach(function (k) { L[k] = svg('g', {}, chart); });
     L.hit = svg('rect', { x: 0, y: 0, fill: 'transparent' }, chart);
     L.hit.addEventListener('pointermove', pointer);

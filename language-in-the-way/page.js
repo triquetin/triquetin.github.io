@@ -1,4 +1,4 @@
-// the one-page site: three animations (the teaser, one photo read along Gemma-4-E2B, LoRA's neighbours) and the cost chart
+// the one-page site: its animations (the opening, the teaser, one photo read along Gemma-4-E2B, LoRA's neighbours) and the cost chart
 (function () {
   'use strict';
   var PV = window.PV, el = PV.el, svg = PV.svg;
@@ -34,18 +34,29 @@
 
   function deg(v, pos, neg) { return Math.abs(v).toFixed(2) + '° ' + (v < 0 ? neg : pos); }
 
-  // ---- the opening: Gemini 3.5 Flash thinks its way to a place; then the photo is masked and only its words remain
+  // ---- the opening: Gemini 3.5 Flash locates one photo twice, with its reasoning then without; each run is lit, then a copy of it flies to its place on the globe
   (function () {
     var O = window.OPEN, root = PV.$('op'), sec = PV.$('open');
     if (!O || !root) return;
+    var D = O.direct, RD = Math.PI / 180, MODEL = 'Gemini 3.5 Flash';
     var fig = el('figure', { 'class': 'op-photo' }, root);
     var img = el('img', { src: 'img/open.jpg', alt: 'A photo taken in ' + O.region + ', ' + O.country, 'data-full': 'img/open.jpg' }, fig);
     PV.zoomable(img);
-    el('div', { 'class': 'op-mask', 'aria-hidden': 'true' }, fig).innerHTML = '<svg viewBox="0 0 48 48"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z" fill="none" stroke="currentColor" stroke-width="3"/>'
-      + '<circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M8 40L40 8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>';
-    var tb = el('div', { 'class': 'op-text' }, root);
-    el('p', { 'class': 'op-who' }, tb).innerHTML = '<b>Gemini 3.5 Flash</b> · thinking, highest effort';
-    var body = el('div', { 'class': 'op-body' }, tb), words = [], cues = [];
+    var runs = el('div', { 'class': 'op-runs' }, root);
+    el('p', { 'class': 'op-cap' }, runs, MODEL + ' locates this photo twice');
+    function who(r, dot, mode, km) {  // a run's name behind its mark, and how far its answer lands
+      el('p', { 'class': 'op-who' }, r).innerHTML = '<span class="op-name"><i class="op-mk' + (dot ? ' dot' : '') + '"></i>' + mode + '</span><span class="op-off"><b>' + PV.fmt(km) + ' km</b> off</span>';
+    }
+    function answer(r, pred) {
+      el('p', { 'class': 'op-ans' }, r).innerHTML = 'Answer: <b>' + O.country + ', ' + deg(pred[0], 'N', 'S') + ', ' + deg(pred[1], 'E', 'W') + '</b>';
+    }
+    var cot = el('div', { 'class': 'op-run' }, runs), dir = el('div', { 'class': 'op-run' }, runs), RUN = [cot, dir];
+    who(cot, false, 'With reasoning', O.km);
+    var body = el('div', { 'class': 'op-body' }, cot), words = [], cues = [];
+    el('p', { 'class': 'op-note' }, body, 'Its thought summary, at the highest reasoning effort');
+    answer(cot, O.pred);
+    who(dir, true, 'Without reasoning', D.km);
+    answer(dir, D.pred);
     var CUE = new RegExp(O.cues.map(function (c) { return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g');
     function put(parent, s) {  // word by word, the cue phrases wrapped
       function add(into, t) {
@@ -59,57 +70,147 @@
       while ((m = CUE.exec(s))) {
         add(parent, s.slice(at, m.index));
         var c = el('span', { 'class': 'op-cue' }, parent);
-        c.style.transitionDelay = (cues.length * 0.16) + 's';
         cues.push(c); add(c, m[0]); at = m.index + m[0].length;
       }
       add(parent, s.slice(at));
     }
     O.thoughts.forEach(function (t) { put(el('p', { 'class': 'op-h' }, body), t.h); put(el('p', {}, body), t.p); });
-    var ans = el('p', { 'class': 'op-ans' }, tb);
-    ans.innerHTML = 'Answer: <b>' + O.country + ', ' + deg(O.pred[0], 'N', 'S') + ', ' + deg(O.pred[1], 'E', 'W') + '</b>';
     var world = el('div', { 'class': 'op-world' }, root);
-    var canvas = el('canvas', { 'class': 'globe', 'aria-label': 'Gemini’s answer (ring) and the true location (cross)' }, world);
-    var km = el('p', { 'class': 'op-km' }, world);
-    km.innerHTML = '<b>' + PV.fmt(O.km) + ' km</b> from the true location'
-      + '<small>Gemini 3.5 Flash on OSV-5K: <span class="nw">median error ' + PV.fmt(O.median_km) + ' km</span></small>';
+    var canvas = el('canvas', { 'class': 'globe', 'aria-label': MODEL + '’s answers (a ring with reasoning, a dot without) and the true location (a cross)' }, world);
+    var km = el('p', { 'class': 'op-km' }, root);
+    km.innerHTML = '<span class="nw">Median error on OSV-5K:</span> <span class="nw"><b>' + PV.fmt(O.median_km) + ' km</b> with reasoning,</span> <span class="nw"><b>' + PV.fmt(D.median_km) + ' km</b> without</span>';
     var btn = el('button', { 'class': 'play op-replay', type: 'button', 'aria-label': 'Replay', title: 'Replay' }, root, '↻');
+    function ang(a, b) { return Math.acos(Math.min(1, Math.sin(a[0] * RD) * Math.sin(b[0] * RD) + Math.cos(a[0] * RD) * Math.cos(b[0] * RD) * Math.cos((a[1] - b[1]) * RD))); }
     var mid = [(O.truth[0] + O.pred[0]) / 2, (O.truth[1] + O.pred[1]) / 2];
+    var far = Math.max(ang(mid, O.truth), ang(mid, O.pred), ang(mid, D.pred));
+    // the two farthest marks 104 px apart, half the frame on a small one
+    function zoom() { var C = canvas.clientWidth || 290; return Math.min(24, Math.min(104, 0.52 * C) / 2 / far / (C / 2 - 8)); }
     var view = new PV.View(mid[0] + 18, mid[1] + 26), globe = new PV.Globe(canvas, view, { max: 360 });
+    var st = 0, hit = [0, 0], FONT = 'px ' + getComputedStyle(root).fontFamily;  // st: 1 the true location, 2 the answer with reasoning, 3 the answer without
+    function marks() { globe.show(null, { truth: st ? O.truth : null, mode: st > 1 ? O.pred : null, lane: 'zs' }); }
+    // each label on the free side of its mark: clear of every mark, of the lines to the true location and of the frame's edge; placed once for the three marks, so none moves when another shows
+    function labels(o, L, lines) {
+      var c = o.ctx, C = o.cx * 2, big = C >= 240, busy = L.map(function (m) { return [m.p[0] - m.r, m.p[1] - m.r, m.p[0] + m.r, m.p[1] + m.r]; });
+      lines.forEach(function (s) {
+        for (var k = 1; k < 8; k++) { var x = s[0][0] + (s[1][0] - s[0][0]) * k / 8, y = s[0][1] + (s[1][1] - s[0][1]) * k / 8; busy.push([x - 3, y - 3, x + 3, y + 3]); }
+      });
+      var F1 = '500 12' + FONT, F2 = '700 ' + (big ? 12.5 : 11.5) + FONT;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      L.forEach(function (m) {
+        var two = big && m.n, h = two ? 29 : 15, best = null, w;
+        c.font = F2; w = c.measureText(m.s).width;
+        if (two) { c.font = F1; w = Math.max(w, c.measureText(m.n).width); }
+        w += 6;
+        [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (d) {
+          var x = m.p[0] + d[0] * (m.r + 3 + w / 2), y = m.p[1] + d[1] * (m.r + 2 + h / 2), b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+          var cost = 4 * h * (Math.max(0, -b[0]) + Math.max(0, b[2] - C) + Math.max(0, -b[1]) + Math.max(0, b[3] - C));
+          busy.forEach(function (q) { cost += Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])); });
+          if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, b: b };
+        });
+        if (m.spare && best.cost > 150) return;  // no room: the cross stands alone
+        busy.push(best.b);
+        if (!m.on) return;
+        function text(s, font, y, ink) { c.font = font; c.strokeStyle = PV.col.surface; c.lineWidth = 3.5; c.strokeText(s, best.x, y); c.fillStyle = ink; c.fillText(s, best.x, y); }
+        if (two) { text(m.n, F1, best.y - 7, PV.col.ink); text(m.s, F2, best.y + 7, PV.col.ink); } else text(m.s, F2, best.y, PV.col.ink);
+      });
+    }
+    globe.overlay = function (o) {
+      var c = o.ctx, now = performance.now();
+      function xy(p) { var q = o.proj(p[0], p[1]); return q[2] > 0 ? [o.cx + q[0] * o.R, o.cy - q[1] * o.R] : null; }
+      var T = xy(O.truth), A = xy(O.pred), B = xy(D.pred);
+      if (st > 2 && B) {  // the answer without reasoning: a dot, its line to the true location
+        c.setLineDash([3, 4]); c.beginPath(); o.line(o.arc(O.truth, D.pred), true);
+        c.strokeStyle = PV.col.ink; c.globalAlpha = 0.45; c.lineWidth = 1; c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+        [[6.5, PV.col.surface], [4.5, PV.col.zs]].forEach(function (r) { c.beginPath(); c.arc(B[0], B[1], r[0], 0, 2 * Math.PI); c.fillStyle = r[1]; c.fill(); });
+      }
+      [A, B].forEach(function (p, k) {  // a mark lands
+        var u = (now - hit[k]) / 700;
+        if (!p || st < k + 2 || u >= 1) return;
+        c.beginPath(); c.arc(p[0], p[1], 8 + 24 * u, 0, 2 * Math.PI); c.strokeStyle = PV.col.zs; c.globalAlpha = 1 - u; c.lineWidth = 2; c.stroke(); c.globalAlpha = 1;
+        globe.invalidate();
+      });
+      if (!st || !T) return;
+      var L = [], lines = [];  // the dot's label first: it has the least room
+      if (B) { L.push({ p: B, r: 8, n: 'without reasoning', s: PV.fmt(D.km) + ' km', on: st > 2 }); lines.push([T, B]); }
+      L.push({ p: T, r: 9, s: 'true location', on: true, spare: true });
+      if (A) { L.push({ p: A, r: 10, n: 'with reasoning', s: PV.fmt(O.km) + ' km', on: st > 1 }); lines.push([T, A]); }
+      labels(o, L, lines);
+    };
+    // where the globe shows p once centred on c at zoom z, on the page's viewport; null outside its frame
+    function spot(p, c, z) {
+      var a = p[0] * RD, b = (p[1] - c[1]) * RD, la = c[0] * RD, r = canvas.getBoundingClientRect(), R = (r.width / 2 - 8) * z;
+      var x = Math.cos(a) * Math.sin(b) * R, y = (Math.cos(la) * Math.sin(a) - Math.sin(la) * Math.cos(a) * Math.cos(b)) * R;
+      var front = Math.sin(la) * Math.sin(a) + Math.cos(la) * Math.cos(a) * Math.cos(b) > 0;
+      return front && Math.abs(x) < r.width / 2 && Math.abs(y) < r.height / 2 ? [r.left + r.width / 2 + x, r.top + r.height / 2 - y] : null;
+    }
+    function grounded() { [].slice.call(root.querySelectorAll('.op-ghost')).forEach(function (f) { root.removeChild(f); }); }
+    function fly(k, to) {  // a copy of run k, lit, shrinks onto its place on the globe
+      if (!to) return;
+      var r = RUN[k], a = r.getBoundingClientRect(), b = root.getBoundingClientRect(), g = r.cloneNode(true), s = 16 / a.width;
+      g.classList.add('op-ghost'); g.setAttribute('aria-hidden', 'true');
+      g.style.left = (a.left - b.left - root.clientLeft) + 'px'; g.style.top = (a.top - b.top - root.clientTop) + 'px';
+      g.style.width = a.width + 'px'; g.style.height = a.height + 'px';
+      root.appendChild(g);
+      if (!k) g.querySelector('.op-body').scrollTop = body.scrollTop;
+      g.getBoundingClientRect();  // laid out at its start
+      g.style.transform = 'translate(' + (to[0] - a.left - a.width * s / 2) + 'px,' + (to[1] - a.top - a.height * s / 2) + 'px) scale(' + s + ')';
+      g.style.opacity = 0;
+    }
+    function land(k) { grounded(); st = k + 2; hit[k] = performance.now(); marks(); RUN[k].classList.add('off'); }
     // a clock that runs only while the page is shown (frames), so a background tab starts the opening when it is looked at
-    var ev = [], next = 0, clock = 0, last = null, raf = 0, WORD = 6600 / words.length;
+    var ev = [], next = 0, clock = 0, last = null, raf = 0, STREAM = 2600, shown = 0, s0 = -1;  // s0: when the reasoning started to stream
     function follow(w) { var y = w.offsetTop - body.clientHeight + 28; if (y > body.scrollTop) body.scrollTop = y; }  // the newest line in view
+    function stream() {
+      if (s0 < 0) return;
+      var n = Math.min(words.length, Math.ceil((clock - s0) / STREAM * words.length));
+      if (n > shown) {
+        if (shown) words[shown - 1].classList.remove('last');
+        for (; shown < n; shown++) {
+          words[shown].classList.add('on');
+          if (words[shown].parentNode.classList.contains('op-cue')) words[shown].parentNode.classList.add('lit');
+        }
+        words[n - 1].classList.add('last'); follow(words[n - 1]);
+      }
+      if (n === words.length) s0 = -1;
+    }
     function at(ms, f) { ev.push({ t: ms, f: f }); }
     function tick(now) {
       if (last != null) clock += Math.min(1000, now - last);
       last = now;
       while (next < ev.length && ev[next].t <= clock) ev[next++].f();
-      raf = next < ev.length ? requestAnimationFrame(tick) : 0;
+      stream();
+      raf = next < ev.length || s0 >= 0 ? requestAnimationFrame(tick) : 0;
     }
     function reset(full) {
-      cancelAnimationFrame(raf); ev = []; next = 0; clock = 0; last = null;
-      sec.classList.remove('ask'); root.classList.remove('masked', 'placed', 'typing');
+      cancelAnimationFrame(raf); ev = []; next = 0; clock = 0; last = null; st = 0; hit = [0, 0]; shown = 0; s0 = -1;
+      sec.classList.remove('ask'); root.classList.remove('placed');
       if (full) sec.classList.remove('shown');
       words.forEach(function (w) { w.classList.remove('on', 'last'); });
-      ans.classList.remove('on'); km.classList.remove('on'); body.scrollTop = 0;
-      globe.show(null, { truth: null, mode: null });
+      cues.forEach(function (c) { c.classList.remove('lit'); });
+      RUN.forEach(function (r) { r.classList.remove('on', 'ans', 'sel', 'off', 'dim'); });
+      km.classList.remove('on'); body.scrollTop = 0;
+      grounded(); marks();
       view.turn(mid[0] + 18, mid[1] + 26, 0);
     }
-    // full: the photo and the globe, then the thinking
+    // full: the photo and the globe first; then the reasoning streams, its run is lit and sent to the globe; then the same for the answer without reasoning
     function play(full) {
       reset(full);
       var t = 0;
-      if (full) { at(0, function () { sec.classList.add('shown'); }); t = 1400; }
-      at(t, function () { root.classList.add('typing'); });
-      t += 600;
-      words.forEach(function (w, k) {
-        at(t + k * WORD, function () { if (k) words[k - 1].classList.remove('last'); w.classList.add('on', 'last'); follow(w); });
-      });
-      t += words.length * WORD + 350;
-      at(t, function () { words[words.length - 1].classList.remove('last'); ans.classList.add('on'); });
-      at(t + 500, function () { root.classList.add('placed'); view.turn(mid[0], mid[1], 1400, 3); globe.show(null, { truth: null, mode: O.pred, lane: 'zs' }); });
-      at(t + 2100, function () { globe.show(null, { truth: O.truth, mode: O.pred, lane: 'zs' }); km.classList.add('on'); });
-      at(t + 4700, function () { root.classList.add('masked'); body.scrollTo({ top: 0, behavior: 'smooth' }); });
-      at(t + 6300, function () { sec.classList.add('ask'); });
+      if (full) { at(0, function () { sec.classList.add('shown'); }); t = 1000; }
+      at(t, function () { cot.classList.add('on'); s0 = clock; });
+      t += STREAM + 250;
+      at(t, function () { words[words.length - 1].classList.remove('last'); cot.classList.add('ans'); root.classList.add('placed'); view.turn(mid[0], mid[1], 1200, zoom()); });
+      at(t + 700, function () { st = 1; marks(); });
+      at(t + 900, function () { cot.classList.add('sel'); });
+      at(t + 1500, function () { fly(0, spot(O.pred, mid, zoom())); });
+      at(t + 2400, function () { land(0); });
+      t += 4200;
+      at(t, function () { cot.classList.remove('sel'); cot.classList.add('dim'); dir.classList.add('on', 'ans'); });
+      at(t + 900, function () { dir.classList.add('sel'); });
+      at(t + 1500, function () { fly(1, spot(D.pred, [view.lat, view.lon], view.zoom)); });
+      at(t + 2400, function () { land(1); });
+      at(t + 4000, function () { dir.classList.remove('sel'); cot.classList.remove('dim'); km.classList.add('on'); body.scrollTo({ top: 0, behavior: 'smooth' }); });
+      at(t + 5000, function () { sec.classList.add('ask'); });
       raf = requestAnimationFrame(tick);
     }
     btn.addEventListener('click', function () { play(false); });
@@ -217,35 +318,58 @@
   }
 
   // ---- section 1's opening: the frozen VLM reads the photo and the clues it generated in one pass; the trained probe then
-  // reads the image tokens and the generated text tokens at three of Gemma-4-E2B's probed depths. Rows as in the figure below; columns on phones
+  // reads the image tokens and the generated text tokens at three of Gemma-4-E2B's probed depths, and gives the photo's density there.
+  // Rows as in the figure below; columns on phones
   (function () {
     var root = PV.$('pa');
     if (!root) return;
     var STOPS = [[0, 0], [0, 14], [0, 35], [1, 0], [1, 14], [1, 35]], cues = clues(window.LAYER).slice(0, 3);
+    // the LLM drawn with NL layers (Gemma-4-E2B has 35): layer l on drawn layer dl(l), the layers' pitch P
+    var NL = 20, P = 9 * 35 / NL;
+    function dl(l) { return l ? Math.max(1, Math.round(l * NL / 35)) : 0; }
     // at(row, layer): row 0 the image tokens, 1 the generated text tokens; layer 0 on the wire into the LLM, layer l on its slab;
     // slab(row, i): that row's half of layer i + 1
     var GEO = {
-      h: { vb: '0 0 680 352', at: function (r, l) { return [l ? 257.5 + 9 * l : 242, r ? 246 : 96]; }, into: function (r) { return [254, r ? 246 : 96]; },
+      h: { vb: '0 0 744 352', at: function (r, l) { return [l ? 262 - P / 2 + P * dl(l) : 242, r ? 246 : 96]; }, into: function (r) { return [254, r ? 246 : 96]; },
         photo: [0, 51, 120, 90], enc: [140, 64, 90, 64], gen: [0, 206, 130, 80], tok: [140, 214, 90, 64], llm: [254, 60, 331, 230],
-        slab: function (r, i) { return [263 + 9 * i, r ? 174 : 64, 7, r ? 112 : 104]; },
+        slab: function (r, i) { return [263 + P * i, r ? 174 : 64, P - 2, r ? 112 : 104]; },
         band: function (r) { return [255, r ? 172 : 62, 14, r ? 116 : 108]; }, shift: function (v) { return 'translate(' + v + 'px, 0px)'; },
         wires: { ph: 'M120,96 H140', a: 'M230,96 H254', gt: 'M130,246 H140', t: 'M230,246 H254' },
         line: function (i) { return [7, 221 + 17 * i]; }, chars: 21, title: [420, 79], frost: [447, 79],
         unit: function (r, p) { return [p[0], r ? 329 : 23]; },
         cable: function (r, p, d) { return 'M' + p[0] + ',' + (r ? p[1] + d : p[1] - d) + ' V' + (r ? 314 : 38); },
-        pbox: [84, 30], flame: [-23, 1], ptext: 8.5, globe: [80, 0, 22], arrow: 'M43,0 H56' },
-      v: { vb: '0 0 350 596', at: function (r, l) { return [r ? 234 : 116, l ? 209.5 + 9 * l : 183]; }, into: function (r) { return [r ? 234 : 116, 206]; },
+        pbox: [84, 30], flame: [-23, 1], ptext: 8.5, out: [668, 175, 72], link: function (r, u) { return 'M' + (u[0] + 42) + ',' + u[1] + ' H668 V' + (r ? 256 : 94); } },
+      v: { vb: '0 0 350 662', at: function (r, l) { return [r ? 234 : 116, l ? 214 - P / 2 + P * dl(l) : 183]; }, into: function (r) { return [r ? 234 : 116, 206]; },
         photo: [56, 0, 120, 90], enc: [70, 104, 92, 56], gen: [180, 0, 168, 90], tok: [188, 104, 92, 56], llm: [86, 206, 178, 331],
-        slab: function (r, i) { return [r ? 178 : 90, 215 + 9 * i, 82, 7]; },
+        slab: function (r, i) { return [r ? 178 : 90, 215 + P * i, 82, P - 2]; },
         band: function (r) { return [r ? 176 : 88, 207, 86, 14]; }, shift: function (v) { return 'translate(0px, ' + v + 'px)'; },
         wires: { ph: 'M116,90 V104', a: 'M116,160 V206', gt: 'M234,90 V104', t: 'M234,160 V206' },
         line: function (i) { return [187, 18 + 18 * i]; }, chars: 28, title: [166, 190], frost: [193, 190],
         unit: function (r, p) { return [r ? 313 : 37, p[1]]; },
         cable: function (r, p, d) { return 'M' + (r ? p[0] + d : p[0] - d) + ',' + p[1] + ' H' + (r ? 278 : 72); },
-        pbox: [70, 26], flame: [-22.5, 0.85], ptext: 7, globe: [0, 40, 18], arrow: 'M0,14 V21' }
+        pbox: [70, 26], flame: [-22.5, 0.85], ptext: 7, out: [175, 604, 56], link: function (r, u) { return 'M' + u[0] + ',' + (u[1] + 13) + ' V604 H' + (r ? 240 : 110); } }
     };
     var mq = window.matchMedia ? matchMedia('(max-width: 640px)') : null;
-    var g, s = null, F, enc, tok, slabs, lit, band, unit, cable, pin, drop, marks, dot, T = [], live = false;
+    var g, s = null, F, enc, tok, slabs, lit, band, unit, cable, link, dens, marks, dot, T = [], live = false, snaps = {};
+    // the probe's output at a stop: the photo's real density, smoothed over the land (SIG degrees) and brightened (cells within SPAN
+    // nats of the peak, the colour on a GAMMA curve), so a small globe shows it; a view on the photo's place, or on the far peak
+    var SIG = 2, SPAN = 5, GAMMA = 0.6;
+    function vivid(k) {
+      var m = window.LAYER.maps[k], o = PV.vivid(m.z, window.MAPS['layer/' + k].r, SIG, SPAN, GAMMA);
+      // the view: the photo's place; a far peak within 120 degrees of it, both on a whole hemisphere; farther, the peak alone
+      var t = window.LAYER.truth, u = [t, m.mode].map(function (p) { var la = p[0] * Math.PI / 180, lo = p[1] * Math.PI / 180; return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]; });
+      var ang = Math.acos(Math.min(1, u[0][0] * u[1][0] + u[0][1] * u[1][1] + u[0][2] * u[1][2])) * 180 / Math.PI, h = [0, 1, 2].map(function (q) { return u[0][q] + u[1][q]; });
+      var mid = [Math.atan2(h[2], Math.hypot(h[0], h[1])) * 180 / Math.PI, Math.atan2(h[1], h[0]) * 180 / Math.PI];
+      return { g: o.g, r: o.r, c: m.km <= 4000 ? t : ang <= 120 ? mid : m.mode, z: m.km <= 4000 ? 1.3 : ang <= 120 ? 1 : 1.3 };
+    }
+    function snap(r, l) {
+      var k = (r ? 'txt' : 'img') + l;
+      if (!snaps[k]) {
+        var m = vivid(k);
+        snaps[k] = PV.snap({ k: 'g', c: m.c, t: window.LAYER.truth, lane: r ? 'txt' : l ? 'imgb' : 'img', g: m.g, r: 0 }, 2 * g.out[2], m.z);  // flat
+      }
+      return snaps[k];
+    }
     function col(r, l) {
       return r ? 'var(--txt)' : l === 0 ? 'var(--img)' : l === 35 ? 'var(--imgb)' : 'color-mix(in srgb, var(--imgb) ' + Math.round(100 * l / 35) + '%, var(--img))';
     }
@@ -267,7 +391,8 @@
       var a0 = g.into(0), a1 = g.at(0, 35);
       s.innerHTML = '<defs><marker id="pa-h" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--ink2)"/></marker>'
         + '<linearGradient id="pa-g" gradientUnits="userSpaceOnUse" x1="' + a0[0] + '" y1="' + a0[1] + '" x2="' + a1[0] + '" y2="' + a1[1] + '">'
-        + '<stop offset="0" style="stop-color:var(--img)"/><stop offset="1" style="stop-color:var(--imgb)"/></linearGradient></defs>';
+        + '<stop offset="0" style="stop-color:var(--img)"/><stop offset="1" style="stop-color:var(--imgb)"/></linearGradient>'
+        + '<clipPath id="pa-c"><circle r="' + g.out[2] + '"/></clipPath></defs>';
       function rect(b, cls, rx) { return svg('rect', { 'class': cls, x: b[0], y: b[1], width: b[2], height: b[3], rx: rx }, s); }
       function box(b, lab, cold) {
         var r = rect(b, 'box', 10);
@@ -281,7 +406,7 @@
       box(g.gen, []);
       [0, 1, 2, 3].forEach(function (i) { var p = g.line(i); svg('text', { 'class': i ? 'gt' : 'gl', x: p[0], y: p[1] }, s, i ? cut(cues[i - 1] || '', g.chars) : 'generated text'); });
       rect(g.llm, 'box', 10);
-      slabs = [0, 1].map(function (r) { var o = []; for (var i = 0; i < 35; i++) o.push(rect(g.slab(r, i), 'slab', 1.5)); return o; });
+      slabs = [0, 1].map(function (r) { var o = []; for (var i = 0; i < NL; i++) o.push(rect(g.slab(r, i), 'slab', 1.5)); return o; });
       lit = null;
       band = [0, 1].map(function (r) { return rect(g.band(r), 'band', 4); });
       svg('text', { 'class': 'lbl b', x: g.title[0], y: g.title[1] }, s, 'LLM'); frost(g.frost[0], g.frost[1]);
@@ -303,18 +428,19 @@
       svg('rect', { 'class': 'pbox', x: -g.pbox[0] / 2, y: -g.pbox[1] / 2, width: g.pbox[0], height: g.pbox[1], rx: 8 }, unit);
       flame(unit, g.flame[0], g.flame[1]);
       svg('text', { 'class': 'lbl b', x: g.ptext, y: 0.5 }, unit, 'probe');
-      svg('path', { 'class': 'arrow', d: g.arrow, 'marker-end': 'url(#pa-h)' }, unit);
-      var gl = svg('g', { transform: 'translate(' + g.globe[0] + ',' + g.globe[1] + ') scale(' + g.globe[2] / 25 + ')' }, unit);
-      svg('circle', { 'class': 'earth', cx: 0, cy: 0, r: 25 }, gl);
-      svg('ellipse', { 'class': 'grat', cx: 0, cy: 0, rx: 11, ry: 25 }, gl);
-      svg('path', { 'class': 'grat', d: 'M-25,0 H25 M-21.4,-13 H21.4 M-21.4,13 H21.4' }, gl);
-      pin = svg('g', { 'class': 'pin' }, gl);
-      drop = svg('path', { d: 'M6,-3 C2,-9 -1,-12 -1,-16 A7,7 0 0 1 13,-16 C13,-12 10,-9 6,-3 Z' }, pin);
-      svg('circle', { cx: 6, cy: -16, r: 2.4, style: 'fill:var(--surface)' }, pin);
+      // the probe's output: one globe beside the LLM, empty until a site is probed
+      link = svg('path', { 'class': 'arrow', d: 'M0,0', 'marker-end': 'url(#pa-h)' }, s);
+      var gl = svg('g', { transform: 'translate(' + g.out[0] + ',' + g.out[1] + ')' }, s), R = g.out[2];
+      svg('circle', { 'class': 'earth', cx: 0, cy: 0, r: R }, gl);
+      svg('ellipse', { 'class': 'grat', cx: 0, cy: 0, rx: 0.44 * R, ry: R }, gl);
+      svg('path', { 'class': 'grat', d: 'M' + -R + ',0 H' + R + ' M' + -0.856 * R + ',' + -0.52 * R + ' H' + 0.856 * R + ' M' + -0.856 * R + ',' + 0.52 * R + ' H' + 0.856 * R }, gl);
+      dens = svg('image', { 'class': 'dens', x: -R, y: -R, width: 2 * R, height: 2 * R, 'clip-path': 'url(#pa-c)' }, gl);
+      svg('circle', { 'class': 'rim', cx: 0, cy: 0, r: R }, gl);
     }
     function later(ms, f) { T.push(setTimeout(f, ms)); }
     function hide(p) { var L = p.getTotalLength(); p.style.transition = 'none'; p.style.strokeDasharray = L + ' ' + L; p.style.strokeDashoffset = L; }
     function draw(p, ms) { getComputedStyle(p).strokeDashoffset; p.style.transition = 'stroke-dashoffset ' + ms + 'ms ease'; p.style.strokeDashoffset = 0; }
+    function gone(p) { p.style.transition = 'none'; p.style.opacity = 0; }
     function hot(r, ms) { r.classList.add('hot'); later(ms, function () { r.classList.remove('hot'); }); }
     function place(u) { unit.style.transform = 'translate(' + u[0] + 'px, ' + u[1] + 'px)'; }
     // the probed site: its letter filled, or a dot; the probed row's half of that layer lit
@@ -324,7 +450,7 @@
       dot.style.opacity = d ? 1 : 0;
       if (d) { dot.setAttribute('cx', p[0]); dot.setAttribute('cy', p[1]); dot.style.fill = col(r, l); }
       if (lit) lit.style.fill = '';
-      lit = p && l > 0 ? slabs[r][l - 1] : null;
+      lit = p && l > 0 ? slabs[r][dl(l) - 1] : null;
       if (lit) lit.style.fill = 'color-mix(in srgb, ' + col(r, l) + ' 50%, var(--surface))';
     }
     function sweep(ms) {  // the image tokens' half and the text tokens' half, together
@@ -338,18 +464,20 @@
     }
     function probe(r, l, first) {
       var p = g.at(r, l), d = letter(r, l) ? 11 : 5.5;
-      pin.classList.remove('on');
+      dens.classList.remove('on');
       if (first) { unit.style.transition = 'none'; place(g.unit(r, p)); unit.style.opacity = 0; getComputedStyle(unit).opacity; unit.style.transition = ''; unit.style.opacity = 1; }
       else place(g.unit(r, p));
       mark(r, l);
       cable.setAttribute('d', g.cable(r, p, d)); hide(cable);
+      link.setAttribute('d', g.link(r, g.unit(r, p))); gone(link);
       later(first ? 300 : 420, function () { draw(cable, 200); });
-      later(first ? 520 : 640, function () { drop.style.fill = col(r, l); pin.classList.add('on'); });
+      later(first ? 500 : 620, function () { getComputedStyle(link).opacity; link.style.transition = 'opacity .24s ease'; link.style.opacity = 1; });
+      later(first ? 760 : 880, function () { dens.setAttribute('href', snap(r, l)); dens.classList.add('on'); });
     }
     function reset() {
       T.forEach(clearTimeout); T = [];
       Object.keys(F).forEach(function (k) { hide(F[k]); });
-      hide(cable); pin.classList.remove('on'); unit.style.opacity = 0; band.forEach(function (b) { b.style.opacity = 0; }); mark(-1, -1);
+      hide(cable); gone(link); dens.classList.remove('on'); unit.style.opacity = 0; band.forEach(function (b) { b.style.opacity = 0; }); mark(-1, -1);
       [enc, tok].forEach(function (r) { r.classList.remove('hot'); });
     }
     function run() {
@@ -361,16 +489,17 @@
       var t = 2700;
       [0, 1].forEach(function (r) {
         var row = STOPS.filter(function (x) { return x[0] === r; });
-        row.forEach(function (x, i) { later(t + i * 1300, function () { probe(r, x[1], i === 0); }); });
-        t += row.length * 1300;
-        later(t - 250, function () { unit.style.opacity = 0; pin.classList.remove('on'); hide(cable); mark(-1, -1); });
+        row.forEach(function (x, i) { later(t + i * 2000, function () { probe(r, x[1], i === 0); }); });
+        t += row.length * 2000 + 700;  // the row's last stop (B, C) held longer
+        later(t - 250, function () { unit.style.opacity = 0; gone(link); dens.classList.remove('on'); hide(cable); mark(-1, -1); });
         t += 300;
       });
       later(t + 500, run);
     }
     build();
     reset();
-    if (mq) mq.addEventListener('change', function () { T.forEach(clearTimeout); T = []; build(); if (live) run(); else reset(); });
+    if (mq) mq.addEventListener('change', function () { T.forEach(clearTimeout); T = []; snaps = {}; build(); if (live) run(); else reset(); });
+    PV.onTheme.push(function () { snaps = {}; });
     if (!('IntersectionObserver' in window)) { live = true; run(); return; }
     new IntersectionObserver(function (es) {
       var v = es[0].isIntersecting;
@@ -420,7 +549,8 @@
     var grids = {}, col = {}, cur = 0;
     function colours() { ['img', 'imgb', 'txt', 'zs', 'surface'].forEach(function (k) { col[k] = PV.css('--' + k); }); }
     colours();
-    var view = new PV.View(D.truth[0], D.truth[1]), globe = new PV.Globe(canvas, view, { max: 440 });
+    var LEAN = PV.hash.lean != null ? +PV.hash.lean : 26;  // the target above the disc's centre: its relief seen from the side
+    var view = new PV.View(D.truth[0] - LEAN, D.truth[1]), globe = new PV.Globe(canvas, view, { max: 440, fit: PV.hash.fit != null ? +PV.hash.fit : PV.relief.fit });
     function text(zs) {
       ans.textContent = '';
       if (zs) { el('code', {}, ans, JSON.stringify(D.answer)); return; }
@@ -441,9 +571,9 @@
       ans.style.opacity = q.box || q.k === 'txt35' || q.k === 'txt0' ? 1 : 0.55;
       var m = D.maps[q.k];
       grids[q.k] = grids[q.k] || PV.decode(m.z);
-      globe.show(grids[q.k], { lane: q.lane, truth: D.truth, mode: m.mode, ms: 900 });
+      globe.show(grids[q.k], { lane: q.lane, truth: D.truth, mode: m.mode, ms: 900, r: (window.MAPS['layer/' + q.k] || {}).r });
       var c0 = m.km > 4000 ? m.mode : D.truth;  // a far prediction: the globe turns to it
-      view.turn(c0[0], c0[1], 900);
+      view.turn(c0[0] - LEAN, c0[1], 900);
       km.textContent = PV.fmt(m.km) + ' km';
     }
     var loop = Loop(root, S.length, function () { return 2800; }, go, btn);
@@ -489,7 +619,17 @@
       return cells;
     }
     var gA = row('A'), gB = row('B');
-    L.nn.A.forEach(function (n, i) { put(gA[i], n[0]); });
+    // A's neighbours in the order they join B for good (then those that leave or never join), so the gain fills
+    // the row; B's row under A's: the same photo where it is shared, B's other neighbours elsewhere
+    var ins = L.steps.map(function (st) { var o = {}; L.nn[st.key].forEach(function (n) { o[n[0]] = 1; }); return o; });
+    var ORD = L.nn.A.map(function (n, r) {
+      var j = n[0], first = -1, stay = ins.length;
+      ins.forEach(function (o, i) { if (o[j] && first < 0) first = i; });
+      while (stay > 0 && ins[stay - 1][j]) stay--;
+      return { j: j, key: [stay < ins.length ? stay : 1e3, first < 0 ? 1e3 : first, r] };
+    }).sort(function (x, y) { for (var i = 0; i < 3; i++) if (x.key[i] !== y.key[i]) return x.key[i] - y.key[i]; return 0; })
+      .map(function (x) { return x.j; });
+    ORD.forEach(function (j, k) { put(gA[k], j); });
     Object.keys(L.pos).forEach(function (j) { var im = new Image(); im.src = 'img/n' + pad4(+j) + '.jpg'; });  // every step's thumbnails, ahead
     var side = el('div', { 'class': 'lo-side' }, root);
     function vs(other) {
@@ -549,9 +689,12 @@
         + pc(t.geographic.gained_over_A) + ' % of the geographic nearest neighbors of ' + A + ' enter those of ' + B + ', against ' + pc(t.other.gained_over_A) + ' % of its other nearest neighbors.';
     }
     function go(i) {
-      var st = L.steps[i], b = L.nn[st.key], inB = {};
-      b.forEach(function (n, k) { inB[n[0]] = 1; put(gB[k], n[0]); gB[k].className = 'zoomable ' + (n[1] ? 'both' : 'out'); });
-      L.nn.A.forEach(function (n, k) { gA[k].className = 'zoomable ' + (inB[n[0]] ? 'both' : 'out'); });
+      var st = L.steps[i], b = L.nn[st.key], inB = ins[i], rest = b.filter(function (n) { return !n[1]; }), r = 0;
+      ORD.forEach(function (j, k) {
+        var sh = !!inB[j];
+        put(gB[k], sh ? j : rest[r++][0]);
+        gA[k].className = gB[k].className = 'zoomable ' + (sh ? 'both' : 'out');
+      });
       var x = X(st.step);
       cursor.setAttribute('x1', x); cursor.setAttribute('x2', x);
       if (gcur) { var gx = 34 + st.step / 100000 * 250; gcur.setAttribute('x1', gx); gcur.setAttribute('x2', gx); }
@@ -805,7 +948,7 @@
     if (window.matchMedia && matchMedia('(hover: hover)').matches) {
       document.addEventListener('pointerover', function (e) {
         if (e.pointerType !== 'mouse') return;
-        if (pop.contains(e.target)) { clearTimeout(hT); hB = null; return; }
+        if (pop.contains(e.target)) { clearTimeout(hT); hB = pop; return; }
         var b = e.target.closest && e.target.closest('[data-help], .cc:not(.def)');
         if (b && b.getAttribute('data-help') === 'gs') b = null;
         if (b === hB) return;
@@ -866,6 +1009,12 @@
   })();
 
   var N = window.NUM;
+  // a number written in the text: data-num names its value(s) in NUM, read by the helper as the figures' numbers are; one value replaces the text
+  Array.prototype.forEach.call(document.querySelectorAll('[data-num]'), function (t) {
+    var v = t.getAttribute('data-num').split(',').map(function (k) { return k.split('.').reduce(function (o, q) { return o[q]; }, N); });
+    t.setAttribute('data-gs', v.join(','));
+    if (v.length === 1) t.textContent = PV.fmt(v[0]);
+  });
   if (!N) return;
   function r0(v) { return PV.fmt(v); }
   var GSW = '<button type="button" class="term" data-help="gs">GeoScore</button>';
@@ -1013,13 +1162,79 @@
     btn.addEventListener('click', function () { var o = box.hidden; box.hidden = !o; btn.setAttribute('aria-expanded', String(o)); });
   })();
 
+  // ---- LoRA for geolocation, before and after (the adapters table): a row an adaptation, open circle before, filled after;
+  // the frozen vision encoder's level dashed
+  (function () {
+    var e = PV.$('lo-gs'), D = N.adapt;
+    if (!e || !D) return;
+    var GEO = {
+      h: { vb: '0 0 720 196', x0: 300, x1: 610, rows: [78, 136], lab: 34, sub: 19, top: 30, base: 166, axis: 188, narrow: false },
+      v: { vb: '0 0 360 272', x0: 22, x1: 262, rows: [92, 192], lab: 0, sub: 0, top: 38, base: 230, axis: 254, narrow: true }
+    };
+    var ROWS = [['A', 'img', 'LoRA on the vision encoder', 'probe on vision encoder tokens', D.L0, D['L0-lora']],
+      ['B', 'imgb', 'LoRA on the LLM', 'probe on LLM image tokens', D.L35, D['L35-lora']]];
+    var LO = 3500, HI = 4000, mq = window.matchMedia ? matchMedia('(max-width: 640px)') : null, s = null, lines = [], late = [];
+    function tag(n, v, lane) { n.setAttribute('data-gs', v); n.setAttribute('data-lane', lane); n.setAttribute('data-scale', 'adapt'); return n; }
+    function build() {
+      var G = GEO[mq && mq.matches ? 'v' : 'h'], old = s, X = function (v) { return G.x0 + (v - LO) / (HI - LO) * (G.x1 - G.x0); };
+      s = svg('svg', { viewBox: G.vb, 'class': 'dumb', role: 'img', 'aria-label': 'LoRA on the vision encoder: ' + PV.fmt(D.L0) + ' to '
+        + PV.fmt(D['L0-lora']) + '. LoRA on the LLM, read at its image tokens: ' + PV.fmt(D.L35) + ' to ' + PV.fmt(D['L35-lora']) + '.' }, null);
+      if (old) e.replaceChild(s, old); else e.insertBefore(s, e.querySelector('.t1-note'));
+      lines = []; late = [];
+      [3500, 3750, 4000].forEach(function (v) {
+        svg('line', { 'class': 'grid', x1: X(v), x2: X(v), y1: G.top, y2: G.base }, s);
+        svg('text', { 'class': 'ax', x: X(v), y: G.axis, 'text-anchor': 'middle' }, s, PV.fmt(v));
+      });
+      var ref = X(D.L0);
+      svg('line', { 'class': 'ref', x1: ref, x2: ref, y1: G.top - 4, y2: G.base }, s);
+      svg('text', { 'class': 'reft', x: ref, y: G.top - 12, 'text-anchor': 'middle' }, s, 'frozen vision encoder');
+      ROWS.forEach(function (r, i) {
+        var y = G.rows[i], c = 'var(--' + r[1] + ')', a = X(r[4]), b = X(r[5]), onRef = Math.abs(r[4] - D.L0) < 1, d = Math.round(r[5]) - Math.round(r[4]);
+        var k = svg('g', { 'class': 'tap' }, s), lx = G.narrow ? 11 : 11, ly = G.narrow ? y - 34 : y - 6;
+        svg('circle', { cx: lx, cy: ly, r: 10.5, style: 'stroke:' + c + ';fill:var(--surface)' }, k);
+        svg('text', { x: lx, y: ly + 0.5, style: 'fill:' + c }, k, r[0]);
+        svg('text', { 'class': 'lab', x: 30, y: ly + 5.5 }, s, r[2]);
+        if (!G.narrow) svg('text', { 'class': 'sub', x: 30, y: ly + 5.5 + G.sub }, s, r[3]);
+        lines.push(svg('line', { 'class': 'dl', x1: a, x2: b, y1: y, y2: y, style: 'stroke:' + c }, s));
+        tag(svg('circle', { 'class': 'from', cx: a, cy: y, r: 7, style: 'stroke:' + c }, s), r[4], r[1]);
+        tag(svg('text', { 'class': 'v0', x: onRef ? a - 12 : a, y: onRef ? y + 5 : G.narrow ? y + 24 : y - 14, 'text-anchor': onRef ? 'end' : 'middle' }, s, PV.fmt(r[4])), r[4], r[1]);
+        var end = svg('g', { 'class': 'late' }, s);
+        tag(svg('circle', { 'class': 'to', cx: b, cy: y, r: 7.5, style: 'fill:' + c }, end), r[5], r[1]);
+        var t = tag(svg('text', { 'class': 'v1', x: b + 13, y: y + 5 }, end, PV.fmt(r[5])), r[5], r[1]);
+        svg('tspan', { 'class': 'dv' }, t, ' (+' + d + ')');
+        late.push(end);
+      });
+    }
+    function play(on) {
+      lines.forEach(function (l) {
+        var L = Math.abs(+l.getAttribute('x2') - l.getAttribute('x1'));
+        l.style.transition = 'none'; l.style.strokeDasharray = L + ' ' + L; l.style.strokeDashoffset = on ? L : 0;
+        if (on) { getComputedStyle(l).strokeDashoffset; l.style.transition = 'stroke-dashoffset .9s cubic-bezier(.3,.7,.3,1) .15s'; l.style.strokeDashoffset = 0; }
+      });
+      late.forEach(function (g) { g.style.transition = on ? 'opacity .35s ease .95s' : 'none'; g.style.opacity = on ? 1 : 0; });
+    }
+    e.innerHTML = '<h3>So adapt the vision encoder, not the LLM</h3><p class="t1-note">' + GSW
+      + ' on OSV-5K, probes on Gemma-4-E2B trained for 500k steps on OSV-5M: open circle before LoRA, filled after.</p>';
+    build();
+    if (mq) mq.addEventListener('change', function () { build(); play(false); });
+    if (!('IntersectionObserver' in window)) return;
+    late.forEach(function (g) { g.style.opacity = 0; });
+    lines.forEach(function (l) { var L = Math.abs(+l.getAttribute('x2') - l.getAttribute('x1')); l.style.strokeDasharray = L + ' ' + L; l.style.strokeDashoffset = L; });
+    var seen = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      seen.disconnect(); play(true);
+    }, { threshold: 0.4 });
+    seen.observe(e);
+  })();
+
   // ---- SigLIP2 NaFlex before and inside Qwen3-VL-8B (on phones: the encoder, the LLM and the loss in a column, the bar beside)
   (function () {
     var e = PV.$('enc');
     if (!e) return;
     var p = N.enc[0];
     var d = PV.$('enc-drop');
-    if (d) d.textContent = r0(p.orig - p.in);
+    if (d) { d.textContent = r0(p.orig - p.in); tag(d, p.in + ',' + p.orig, 'img,muted'); }
+    function tag(t, v, lane) { t.setAttribute('data-gs', v); t.setAttribute('data-lane', lane); t.setAttribute('data-scale', 'enc'); }
     // left: the pretrained vision encoder alone, then the LLM joins and the text loss, through it, trains the encoder;
     // right: its GeoScore, the bar dropping as it trains, the original level kept dimmed (axis from 3000, as Fig. 6)
     var GEO = {
@@ -1079,6 +1294,7 @@
       bar = svg('rect', { x: x, y: Y(p.orig), width: w, height: Y0 - Y(p.orig), rx: 3, fill: 'var(--img)', opacity: 0 }, s);
       bt = svg('text', { 'class': 'v', x: x + w / 2, y: Y(p.orig) + 20, 'text-anchor': 'middle', fill: 'var(--surface)', style: 'fill: var(--surface)', opacity: 0 }, s, '');
       dv = svg('text', { 'class': 'dv', x: x + w + (vert ? 6 : 10), y: Y(p.orig) + 5 }, s, '');
+      tag(gt, p.orig, 'muted'); tag(bt, p.in, 'img'); tag(dv, p.in + ',' + p.orig, 'img,muted');
       svg('text', { 'class': 'head', x: x + w / 2, y: Y0 + 20, 'text-anchor': 'middle' }, s, p.enc);
       where = svg('text', { x: x + w / 2, y: Y0 + 36 + (vert ? 4 : 0), 'text-anchor': 'middle' }, s, 'original weights');
       L = back.getTotalLength();
@@ -1105,7 +1321,7 @@
       bt.setAttribute('opacity', on ? 1 : 0); bt.setAttribute('y', Y(v) + 20); bt.textContent = r0(v);
       var dd = Math.round(v - p.orig);
       dv.setAttribute('y', Y(v) + 5); dv.textContent = dd < 0 ? '−' + (-dd) : '';
-      where.textContent = u > 0.15 ? 'inside ' + p.vlm : 'original weights';
+      where.textContent = u > 0.3 ? 'inside ' + p.vlm : 'original weights';
       requestAnimationFrame(frame);
     }
     if (mq) mq.addEventListener('change', build);
@@ -1125,7 +1341,7 @@
     function src(it) { return 'img/ex/' + it.id + '.jpg'; }
     function plain(it) { return it.name.replace(/<[^>]*>/g, ''); }
     function label(it) {
-      var v = it.share != null ? Math.round(100 * it.share) + ' % in its range' : PV.fmt(it.km) + ' km';
+      var v = it.share != null ? Math.round(100 * it.share) + ' % in its range' : PV.fmt(it.km) + ' km';
       var t = it.share != null ? 'The share of the predicted mass inside the species’ range'
         : 'The distance from the probe’s prediction (the ring) to ' + (it.truth ? 'the true location (the cross)' : 'the subject’s place: the nearest reference place of its region');
       return '<span class="ex-name">' + (all ? it.id + ' · ' : '') + it.name + '</span><span class="ex-km" title="' + t + '">' + v + '</span>';
@@ -1210,7 +1426,7 @@
     f.innerHTML = 'Images: street views by ' + a('https://www.mapillary.com/', 'Mapillary') + ' contributors, from '
       + a('https://huggingface.co/datasets/osv5m/osv5m', 'OpenStreetView-5M') + ' (' + a('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0')
       + '); Wikimedia Commons pictures by ' + groups.map(function (g) { return g.by.join(', ') + ' (' + a(g.deed, g.lic) + ')'; }).join('; ')
-      + '. Resized; cropped in the header.';
+      + '; Flickr photos from Im2GPS3k and YFCC4k. Resized; cropped in the header.';
   })();
 
   // ---- the state of the art: Tab. 3 and 4
