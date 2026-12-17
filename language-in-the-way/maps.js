@@ -86,7 +86,7 @@
     var g = setup(cv);
     if (!g) return;
     var V = cv.pvView, zm = V[2], x = g.x, C = Math.min(g.w, g.h), cx = g.w / 2, cy = g.h / 2, R = (C / 2 - 1) * zm * (s.k === 'g' && s.r ? RL.fit : 1), i;
-    var tilt = RL.tilt * Math.max(0, Math.min(1, zm - 1)), la = V[0] * RAD, lo = V[1] * RAD, ct = Math.cos(tilt), st = Math.sin(tilt);
+    var tilt = cv.pvTilt != null ? cv.pvTilt : RL.tilt * Math.max(0, Math.min(1, zm - 1)), la = V[0] * RAD, lo = V[1] * RAD, ct = Math.cos(tilt), st = Math.sin(tilt);
     cv.pvR = R;
     var az = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
     var rt = [-Math.sin(lo), Math.cos(lo), 0];
@@ -150,8 +150,9 @@
     if (s.mk) mk *= s.mk;  // larger marks (a thumbnail)
     function seen(q) { pp = q && proj(q[0], q[1]); return pp && pp[2] > 0 ? [cx + pp[0] * R, cy - pp[1] * R] : null; }  // the marks on the ground
     var P = seen(s.p), T = seen(s.t);
+    cv.pvAt = seen;
     marks(x, P, T, mk, mk, col[s.lane]);
-    if (!cv.pvBox) PV.names(x, s.cn, function (lat, lon) { var q = proj(lat, lon); return q[2] > 0.25 ? [cx + q[0] * R, cy - q[1] * R] : null; }, g.w, g.h, R, [P, T], mk);  // not on the snapshots
+    if (!cv.pvBox) PV.names(x, s.cn, function (lat, lon) { var q = proj(lat, lon); return q[2] > 0.25 ? [cx + q[0] * R, cy - q[1] * R] : null; }, g.w, g.h, R, [P, T].concat((s.keep || []).map(seen)), mk);  // not on the snapshots; keep: marks drawn elsewhere
   }
 
   // ---- a flat window: a lon/lat window, at true shape (lon shrunk by the cosine of its middle latitude)
@@ -271,6 +272,7 @@
     if (label) cv.setAttribute('aria-label', label);
     if (cv.pvOn) draw(cv);
   };
+  PV.drawMap = draw;  // a canvas whose pvMap and pvView are set, drawn now
   PV.prefetch = function (key) { if (M[key]) grid(M[key]); };
   // the map s, px wide, drawn off the page (a globe: zoom closer, seen from below its centre): a data URL for an SVG image
   PV.snap = function (s, px, zoom) {
