@@ -81,11 +81,11 @@
     km.innerHTML = '<span class="nw">Median error on OSV-5K:</span> <span class="nw"><b>' + PV.fmt(O.median_km) + ' km</b> with reasoning,</span> <span class="nw"><b>' + PV.fmt(D.median_km) + ' km</b> without</span>';
     var btn = el('button', { 'class': 'play op-replay', type: 'button', 'aria-label': 'Replay', title: 'Replay' }, root, '↻');
     function ang(a, b) { return Math.acos(Math.min(1, Math.sin(a[0] * RD) * Math.sin(b[0] * RD) + Math.cos(a[0] * RD) * Math.cos(b[0] * RD) * Math.cos((a[1] - b[1]) * RD))); }
-    var mid = [(O.truth[0] + O.pred[0]) / 2, (O.truth[1] + O.pred[1]) / 2];
+    var mid = [(O.truth[0] + O.pred[0]) / 2, (O.truth[1] + O.pred[1]) / 2], AMERICAS = [8, -78];  // the globe at rest
     var far = Math.max(ang(mid, O.truth), ang(mid, O.pred), ang(mid, D.pred));
     // the two farthest marks 104 px apart, half the frame on a small one
     function zoom() { var C = canvas.clientWidth || 290; return Math.min(24, Math.min(104, 0.52 * C) / 2 / far / (C / 2 - 8)); }
-    var view = new PV.View(mid[0] + 18, mid[1] + 26), globe = new PV.Globe(canvas, view, { max: 360 });
+    var view = new PV.View(AMERICAS[0], AMERICAS[1]), globe = new PV.Globe(canvas, view, { max: 360 });
     var st = 0, hit = [0, 0], FONT = 'px ' + getComputedStyle(root).fontFamily;  // st: 1 the true location, 2 the answer with reasoning, 3 the answer without
     function marks() { globe.show(null, { truth: st ? O.truth : null, mode: st > 1 ? O.pred : null, lane: 'zs' }); }
     // each label on the free side of its mark: clear of every mark, of the lines to the true location and of the frame's edge; placed once for the three marks, so none moves when another shows
@@ -190,7 +190,7 @@
       RUN.forEach(function (r) { r.classList.remove('on', 'ans', 'sel', 'off', 'dim'); });
       km.classList.remove('on'); body.scrollTop = 0;
       grounded(); marks();
-      view.turn(mid[0] + 18, mid[1] + 26, 0);
+      view.turn(AMERICAS[0], AMERICAS[1], 0);
     }
     // full: the photo and the globe first; then the reasoning streams, its run is lit and sent to the globe; then the same for the answer without reasoning
     function play(full) {
@@ -199,7 +199,7 @@
       if (full) { at(0, function () { sec.classList.add('shown'); }); t = 1000; }
       at(t, function () { cot.classList.add('on'); s0 = clock; });
       t += STREAM + 250;
-      at(t, function () { words[words.length - 1].classList.remove('last'); cot.classList.add('ans'); root.classList.add('placed'); view.turn(mid[0], mid[1], 1200, zoom()); });
+      at(t, function () { words[words.length - 1].classList.remove('last'); cot.classList.add('ans'); root.classList.add('placed'); view.turn(mid[0], mid[1], 1200, zoom(), true); });
       at(t + 700, function () { st = 1; marks(); });
       at(t + 900, function () { cot.classList.add('sel'); });
       at(t + 1500, function () { fly(0, spot(O.pred, mid, zoom())); });
@@ -550,7 +550,7 @@
     function colours() { ['img', 'imgb', 'txt', 'zs', 'surface'].forEach(function (k) { col[k] = PV.css('--' + k); }); }
     colours();
     var LEAN = PV.hash.lean != null ? +PV.hash.lean : 26;  // the target above the disc's centre: its relief seen from the side
-    var view = new PV.View(D.truth[0] - LEAN, D.truth[1]), globe = new PV.Globe(canvas, view, { max: 440, fit: PV.hash.fit != null ? +PV.hash.fit : PV.relief.fit });
+    var view = new PV.View(D.truth[0] - LEAN, D.truth[1]), globe = new PV.Globe(canvas, view, { max: 440, fit: PV.hash.fit != null ? +PV.hash.fit : PV.relief.fit, names: true });
     function text(zs) {
       ans.textContent = '';
       if (zs) { el('code', {}, ans, JSON.stringify(D.answer)); return; }
@@ -571,7 +571,7 @@
       ans.style.opacity = q.box || q.k === 'txt35' || q.k === 'txt0' ? 1 : 0.55;
       var m = D.maps[q.k];
       grids[q.k] = grids[q.k] || PV.decode(m.z);
-      globe.show(grids[q.k], { lane: q.lane, truth: D.truth, mode: m.mode, ms: 900, r: (window.MAPS['layer/' + q.k] || {}).r });
+      globe.show(grids[q.k], { lane: q.lane, truth: D.truth, mode: m.mode, cn: window.COUNTRIES && window.COUNTRIES.truth.layer, ms: 900, r: (window.MAPS['layer/' + q.k] || {}).r });
       var c0 = m.km > 4000 ? m.mode : D.truth;  // a far prediction: the globe turns to it
       view.turn(c0[0] - LEAN, c0[1], 900);
       km.textContent = PV.fmt(m.km) + ' km';

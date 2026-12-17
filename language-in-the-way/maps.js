@@ -77,20 +77,11 @@
     if (T) plus(x, T[0], T[1], rt);
   }
 
+  var CN = window.COUNTRIES;
+  if (CN) Object.keys(M).forEach(function (k) { if (CN.truth[k] != null) M[k].cn = CN.truth[k]; });
+
   // ---- a globe, orthographic, the density as a relief (PV.relief); zoomed globes ('z': c = [lat, lon, zoom]) are seen from RL.tilt below their centre
   var RL = PV.relief;
-  // the byte (0..255) at (lat, lon) as the relief reads it: on the cap's grid, past it on the whole grid
-  function sampler(s) {
-    var g = grid(s), e = s.k === 'z' ? s.e : null, nx0 = s.n ? s.n[0] : GW, ny0 = s.n ? s.n[1] : GH;
-    var dlo = e && (e[1] - e[0]) / nx0, dla = e && (e[3] - e[2]) / ny0, wrap0 = e && e[1] - e[0] >= 359.9;
-    return function (lat, lon) {
-      if (e) {
-        var a = (((lon - e[0]) % 360) + 360) % 360 / dlo - 0.5, b = (lat - e[2]) / dla - 0.5;
-        if ((wrap0 || (a >= 0 && a <= nx0 - 1)) && b >= 0 && b <= ny0 - 1) return RL.at(g, 0, nx0, ny0, a, b, wrap0);
-      }
-      return RL.at(g, e ? nx0 * ny0 : 0, GW, GH, (lon + 180) / STEP - 0.5, (lat + 90) / STEP - 0.5, true);
-    };
-  }
   function globe(cv, s) {
     var g = setup(cv);
     if (!g) return;
@@ -139,11 +130,10 @@
     x.restore();
     x.beginPath(); x.arc(cx, scy, R - 0.4, 0, 2 * Math.PI); x.strokeStyle = col.coast; x.lineWidth = 0.8; x.stroke();
     // the density on the ground, raised and lit
-    var look = sampler(s), Hh = s.r ? RL.height(zm) : 0, sc = s.r ? s.r / 254 : 0;
+    var Hh = s.r ? RL.height(zm) : 0, sc = s.r ? s.r / 254 : 0;
     var e = s.k === 'z' ? s.e : null, dpr = g.dpr, gd = grid(s), ne = e ? s.n[0] * s.n[1] : 0;
     if (!RL.draw(x, { rt: rt, up: up, vw: vw, O: O, oy: oy, cx: cx * dpr, cy: cy * dpr, R: R * dpr, h: Hh },
       [{ key: s, whole: e ? gd.subarray(ne) : gd, cap: e ? { g: gd.subarray(0, ne), n: s.n, e: e } : null, lut: PV.ramp(s.lane), sc: sc }])) {  // no WebGL 2: the density flat on the ground
-      Hh = 0;
       var dlo = e && (e[1] - e[0]) / s.n[0], dla = e && (e[3] - e[2]) / s.n[1];
       paint(x, s, 0, 0, g.w, g.h, dpr, function (px, py) {
         var u = (px - cx) / R, v = (cy - py) / R, q0 = O[0] + u * rt[0] + v * up[0], q1 = O[1] + u * rt[1] + v * up[1], q2 = O[2] + u * rt[2] + v * up[2];
@@ -158,12 +148,10 @@
     var mk = Math.max(3.5, Math.min(6, C / 22)), pp;
     if (zm > 1) mk = Math.max(4, Math.min(6.5, C / 18));
     if (s.mk) mk *= s.mk;  // larger marks (a thumbnail)
-    function lift(lat, lon) {  // a mark on the relief
-      var h = 1 + Hh * RL.f(look(lat, lon), sc), a = lat * RAD, b2 = lon * RAD, c = Math.cos(a);
-      return projU([h * c * Math.cos(b2), h * c * Math.sin(b2), h * Math.sin(a)]);
-    }
-    function seen(q) { pp = q && lift(q[0], q[1]); return pp && pp[2] > 0 ? [cx + pp[0] * R, cy - pp[1] * R] : null; }
-    marks(x, seen(s.p), seen(s.t), mk, mk, col[s.lane]);
+    function seen(q) { pp = q && proj(q[0], q[1]); return pp && pp[2] > 0 ? [cx + pp[0] * R, cy - pp[1] * R] : null; }  // the marks on the ground
+    var P = seen(s.p), T = seen(s.t);
+    marks(x, P, T, mk, mk, col[s.lane]);
+    if (!cv.pvBox) PV.names(x, s.cn, function (lat, lon) { var q = proj(lat, lon); return q[2] > 0.25 ? [cx + q[0] * R, cy - q[1] * R] : null; }, g.w, g.h, R, [P, T], mk);  // not on the snapshots
   }
 
   // ---- a flat window: a lon/lat window, at true shape (lon shrunk by the cosine of its middle latitude)
@@ -214,7 +202,7 @@
       o = q[1]; while (o - lc > 180) o -= 360; while (o - lc < -180) o += 360;
       return [X(o), Y(q[0])];
     }
-    marks(x, at(s.p), at(s.t), Math.max(3, Math.min(5, W / 32)), Math.max(4, Math.min(6, W / 30)), col[s.lane]);
+    marks(x, at(s.p), at(s.t), Math.max(3, Math.min(5, W / 32)) * (s.mk || 1), Math.max(4, Math.min(6, W / 30)) * (s.mk || 1), col[s.lane]);
   }
 
   function home(cv) { var s = cv.pvMap; cv.pvView = s.k === 'z' ? s.c.slice() : s.k === 'g' ? [s.c[0], s.c[1], 1] : null; }
@@ -284,10 +272,12 @@
     if (cv.pvOn) draw(cv);
   };
   PV.prefetch = function (key) { if (M[key]) grid(M[key]); };
-  // a globe of the map s, px wide, drawn off the page (zoom: closer, seen from below its centre): a data URL for an SVG image
+  // the map s, px wide, drawn off the page (a globe: zoom closer, seen from below its centre): a data URL for an SVG image
   PV.snap = function (s, px, zoom) {
     var cv = document.createElement('canvas');
-    cv.pvBox = px; cv.pvMap = s; home(cv); cv.pvView[2] = zoom || 1; globe(cv, s);
+    cv.pvBox = px; cv.pvMap = s; home(cv);
+    if (cv.pvView) cv.pvView[2] = zoom || 1;
+    (s.k === 'f' ? flat : globe)(cv, s);
     return cv.toDataURL();
   };
   // a 1-degree globe map made to show at a small size: smoothed over the land only (sig degrees; what lies at sea is not drawn),

@@ -66,19 +66,41 @@
   // ---- a view shared by the globes that turn together
   function View(lat, lon) { this.lat = lat; this.lon = lon; this.zoom = 1; this.subs = []; this.anim = 0; }
   View.prototype.changed = function () { for (var i = 0; i < this.subs.length; i++) this.subs[i].invalidate(); };
-  View.prototype.turn = function (lat, lon, ms, zoom) {
+  // smooth: van Wijk and Nuij's zoom and pan (d3's interpolateZoom), the pan mostly done while zoomed out
+  View.prototype.turn = function (lat, lon, ms, zoom, smooth) {
     var v = this, lat0 = v.lat, lon0 = v.lon, z0 = v.zoom, z1 = zoom || 1, t0 = null;
     var dlon = ((lon - lon0 + 540) % 360) - 180, lat1 = Math.max(-70, Math.min(70, lat));
+    var path = smooth ? zoomPath([lat0, lon0], [lat1, lon0 + dlon], z0, z1) : null;
     cancelAnimationFrame(v.anim);
     function frame(now) {
       if (t0 == null) t0 = now;
       var t = reduce ? 1 : Math.min(1, (now - t0) / (ms || 520)), e = t * t * (3 - 2 * t);
-      v.lat = lat0 + (lat1 - lat0) * e; v.lon = lon0 + dlon * e; v.zoom = z0 + (z1 - z0) * e;
+      if (path) { var q = path(e); v.lat = q[0]; v.lon = q[1]; v.zoom = q[2]; }
+      else { v.lat = lat0 + (lat1 - lat0) * e; v.lon = lon0 + dlon * e; v.zoom = z0 + (z1 - z0) * e; }
       v.changed();
       if (t < 1) v.anim = requestAnimationFrame(frame);
     }
     v.anim = requestAnimationFrame(frame);
   };
+  // a view's width is 1 / zoom radians; rho lowered when zooming in so the path never zooms out first
+  function zoomPath(a, b, z0, z1) {
+    var p = [a, b].map(function (q) { var la = q[0] * RAD, lo = q[1] * RAD; return [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)]; });
+    var d = Math.acos(Math.max(-1, Math.min(1, p[0][0] * p[1][0] + p[0][1] * p[1][1] + p[0][2] * p[1][2]))), w0 = 1 / z0, w1 = 1 / z1, f, S;
+    if (d < 1e-6) { S = Math.log(w1 / w0); f = function (s) { return [1, w0 * Math.exp(s)]; }; }
+    else {
+      var r = Math.min(Math.SQRT2, w1 < w0 ? Math.sqrt(Math.sqrt(w0 * w0 - w1 * w1) / d) : Math.SQRT2), r2 = r * r;
+      var b0 = (w1 * w1 - w0 * w0 + r2 * r2 * d * d) / (2 * w0 * r2 * d), b1 = (w1 * w1 - w0 * w0 - r2 * r2 * d * d) / (2 * w1 * r2 * d);
+      var r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1);
+      S = (r1 - r0) / r;
+      f = function (s) { return [w0 / (r2 * d) * (Math.cosh(r0) * Math.tanh(r * s + r0) - Math.sinh(r0)), w0 * Math.cosh(r0) / Math.cosh(r * s + r0)]; };
+    }
+    return function (e) {
+      var q = f(e * S), u = Math.max(0, Math.min(1, q[0])), s0 = d < 1e-6 ? 1 - u : Math.sin((1 - u) * d) / Math.sin(d), s1 = d < 1e-6 ? u : Math.sin(u * d) / Math.sin(d);
+      var x = [s0 * p[0][0] + s1 * p[1][0], s0 * p[0][1] + s1 * p[1][1], s0 * p[0][2] + s1 * p[1][2]];
+      return [Math.atan2(x[2], Math.hypot(x[0], x[1])) / RAD, Math.atan2(x[1], x[0]) / RAD, Math.max(1, 1 / q[1])];
+    };
+  }
+  PV.zoomPath = zoomPath;
   View.prototype.zoomBy = function (f) { this.zoom = Math.max(1, Math.min(16, this.zoom * f)); this.changed(); };
   PV.View = View;
 
@@ -336,6 +358,38 @@
     return true;
   };
 
+  // ---- country names (countries.js), as a classical map: the true country (cn) in the truth's green, at its label point
+  // or beside the cross when that point is out of view; the others in muted ink once zoomed one step past Natural
+  // Earth's zoom for them (MIN_LABEL; the globe's scale read as a web map's zoom), larger first, none overlapping.
+  // at(lat, lon): the point on screen or null; R: the sphere's radius on screen; keep: the marks, mk their size, kept clear
+  PV.names = function (x, cn, at, W, H, R, keep, mk) {
+    var CN = window.COUNTRIES, C = Math.min(W, H);
+    if (!CN || C < 100) return;
+    var z = Math.log2(2 * Math.PI * R / 256) + 0.5 - 1, fs = C >= 240 ? 11 : C >= 140 ? 10 : 9, g = mk + 3, list = [];
+    var boxes = keep.filter(Boolean).map(function (q) { return [q[0] - g, q[1] - g, q[0] + g, q[1] + g]; });
+    var tp = cn != null && at(CN.lab[cn][0], CN.lab[cn][1]);
+    if (cn != null) list.push([cn, col.truth, 600, tp && tp[0] > 0 && tp[0] < W && tp[1] > 0 && tp[1] < H ? tp : keep[1], true]);
+    CN.order.forEach(function (k) { if (k !== cn && CN.minl[k] <= z) list.push([k, col.muted, 400, at(CN.lab[k][0], CN.lab[k][1])]); });
+    x.save();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    list.forEach(function (l) {
+      var p = l[3], name = CN.names[l[0]];
+      if (!p) return;
+      x.font = l[2] + ' ' + fs + 'px Archivo, sans-serif';
+      var w = x.measureText(name).width, dy = g + fs / 2 + 2, dx = g + w / 2 + 3;
+      for (var d = 0; d < (l[4] ? 5 : 1); d++) {  // the true country: else below, above, right, left of its point, clear of a mark there
+        var X = p[0] + [0, 0, 0, dx, -dx][d], y = p[1] + [0, dy, -dy, 0, 0][d], b = [X - w / 2 - 2, y - fs / 2 - 1, X + w / 2 + 2, y + fs / 2 + 1];
+        if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2) continue;
+        if (boxes.some(function (o) { return b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; })) continue;
+        boxes.push(b);
+        x.strokeStyle = col.surface; x.lineWidth = 2.5; x.strokeText(name, X, y);
+        x.fillStyle = l[1]; x.fillText(name, X, y);
+        break;
+      }
+    });
+    x.restore();
+  };
+
   // ---- the globe: an orthographic view of a density (a relief when its maps come with their log range r), its peak and the true location
   function Globe(canvas, view, opts) {
     var g = this;
@@ -410,7 +464,7 @@
   // several densities at once, each {bytes, lane, r}; layer k morphs from the layer k shown before
   Globe.prototype.showMany = function (list, o) {
     var g = this, t0 = null;
-    g.truth = o.truth; g.mode = o.mode; g.lane = o.lane || (list[0] && list[0].lane) || g.lane;
+    g.truth = o.truth; g.mode = o.mode; g.cn = o.cn; g.lane = o.lane || (list[0] && list[0].lane) || g.lane;
     var old = g.layers, gone = [];
     g.layers = list.map(function (s, k) {
       var prev = old[k], same = prev && prev.lane === s.lane;
@@ -530,30 +584,26 @@
     }
     ctx.restore();
     ctx.beginPath(); ctx.arc(cx, cy, Math.min(R, C) - (rel ? 0.5 : 0), 0, 2 * Math.PI); ctx.strokeStyle = col.coast; ctx.lineWidth = 1; ctx.stroke();
-    var p, lift = proj;
-    if (rel) {  // what is drawn so far is the ground: the density raised on it, the marks on the relief
+    var p, P = null, T = null;
+    if (rel) {  // what is drawn so far is the ground: the density raised on it
       var hh = RL.height(v.zoom);
       Ls.forEach(function (L) { var u = L.u8 || (L.u8 = new Uint8Array(W * H)); for (var k = 0; k < u.length; k++) u[k] = L.cur[k] + 0.5; });
       RL.draw(ctx, { rt: ax, up: ay, vw: az, O: [0, 0, 0], oy: 0, cx: cx * g.dpr, cy: cy * g.dpr, R: R * g.dpr, h: hh, mask: true },
         Ls.map(function (L) { return { whole: L.u8, lut: L.lut, sc: L.rc / 254 }; }));
-      lift = function (lat, lon) {
-        var q = proj(lat, lon), f = 0;
-        Ls.forEach(function (L) { f = Math.max(f, RL.f(RL.at(L.u8, 0, W, H, (lon + 180) / STEP - 0.5, (lat + 90) / STEP - 0.5, true), L.rc / 254)); });
-        return [q[0] * (1 + hh * f), q[1] * (1 + hh * f), q[2]];
-      };
     }
-    if (g.mode) {
-      p = lift(g.mode[0], g.mode[1]);
-      if (p[2] > 0) halo(function () { ctx.arc(cx + p[0] * R, cy - p[1] * R, 7, 0, 2 * Math.PI); }, col[g.lane], 2);
+    if (g.mode) {  // the marks on the ground
+      p = proj(g.mode[0], g.mode[1]);
+      if (p[2] > 0) { P = [cx + p[0] * R, cy - p[1] * R]; halo(function () { ctx.arc(P[0], P[1], 7, 0, 2 * Math.PI); }, col[g.lane], 2); }
     }
     if (g.overlay) g.overlay({ ctx: ctx, proj: proj, cx: cx, cy: cy, R: R, line: line, halo: halo, arc: arc, circle: circle });
     if (g.truth) {
-      p = lift(g.truth[0], g.truth[1]);
-      if (p[2] > 0) halo(function () {
-        var X = cx + p[0] * R, Y = cy - p[1] * R;
-        ctx.moveTo(X - 7, Y); ctx.lineTo(X + 7, Y); ctx.moveTo(X, Y - 7); ctx.lineTo(X, Y + 7);
-      }, col.truth, 2);
+      p = proj(g.truth[0], g.truth[1]);
+      if (p[2] > 0) {
+        T = [cx + p[0] * R, cy - p[1] * R];
+        halo(function () { ctx.moveTo(T[0] - 7, T[1]); ctx.lineTo(T[0] + 7, T[1]); ctx.moveTo(T[0], T[1] - 7); ctx.lineTo(T[0], T[1] + 7); }, col.truth, 2);
+      }
     }
+    if (g.o.names) PV.names(ctx, g.cn, function (lat, lon) { var q = proj(lat, lon); return q[2] > 0.25 ? [cx + q[0] * R, cy - q[1] * R] : null; }, C, C, R, [P, T], 7);
     if (g.f) g.drawFlat();
   };
   // a small circle of `km` around (lat, lon), as lat, lon pairs
